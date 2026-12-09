@@ -3,70 +3,82 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>BoxDome</title>
+    <title>BoxDome — Discover your next movie</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="cinema.css">
     <link rel="icon" type="image/png" href="favicon.png">
 </head>
-<body>
+<body class="cinema cinema-home">
     <!-- Header -->
     <header id="header">
         <nav class="navbar">
-            <h1 class="logo">BoxDome</h1>
-            <div class="hamburger" onclick="toggleMenu()">
-                <i class="fas fa-bars"></i>
-            </div>
+            <a class="logo cinema-brand" href="/" aria-label="BoxDome home"><span class="cinema-mark" aria-hidden="true"></span>BoxDome</a>
+            <button type="button" class="hamburger" onclick="toggleMenu()" aria-label="Toggle navigation" aria-controls="navLinks" aria-expanded="false">
+                <i class="fas fa-bars" aria-hidden="true"></i>
+            </button>
             <div class="nav-links" id="navLinks">
-                <button class="nav-btn" onclick="refreshPage()"><i class="fas fa-home"></i> Home</button>
-                <button class="nav-btn" onclick="scrollToSection('about')"><i class="fas fa-info-circle"></i> About</button>
-                <button class="nav-btn auth-btn" onclick="openAuthModal('signup')"><i class="fas fa-user-plus"></i> Sign Up</button>
-                <button class="nav-btn auth-btn" onclick="openAuthModal('login')"><i class="fas fa-sign-in-alt"></i> Login</button>
+                <a class="nav-btn" href="#latest">Browse</a>
+                <a class="nav-btn" href="#about">About</a>
+                <button class="nav-btn auth-btn cinema-primary" onclick="openAuthModal('signup')">Sign up</button>
+                <button class="nav-btn auth-btn" onclick="openAuthModal('login')">Log in</button>
             </div>
         </nav>
     </header>
 
-    <!-- Search Bar -->
-    <section class="search-section">
-        <div class="search-container">
-            <input type="text" id="searchInput" placeholder="Search for movies...">
-            <button onclick="searchMovies()"><i class="fas fa-search"></i> Search</button>
-        </div>
-        <div id="searchResults" class="movie-list"></div>
-    </section>
-
-    <!-- Movies Section -->
-    <main class="movies">
+    <main>
+        <section class="cinema-hero" aria-labelledby="hero-title">
+            <img id="heroBackdrop" class="cinema-backdrop" alt="" hidden>
+            <div class="cinema-hero-content">
+                <h1 id="hero-title">Find your next movie.</h1>
+                <p>Discover films, watch trailers, and save the titles you want to come back to.</p>
+                <form class="search-container" role="search" aria-label="Search movies">
+                    <input type="search" id="searchInput" placeholder="Search by movie title" aria-label="Movie title">
+                    <button type="submit" class="cinema-primary"><i class="fas fa-search" aria-hidden="true"></i> Search</button>
+                </form>
+                <nav class="cinema-categories" aria-label="Movie categories">
+                    <a href="#latest">Now playing</a>
+                    <a href="#hollywood">Hollywood</a>
+                    <a href="#bollywood">Bollywood</a>
+                    <a href="#tollywood">Tollywood</a>
+                </nav>
+            </div>
+        </section>
+        <section id="searchResultsSection" class="cinema-results" hidden aria-labelledby="search-title">
+            <h2 id="search-title">Search results</h2>
+            <p id="searchStatus" role="status"></p>
+            <div id="searchResults" class="movie-list"></div>
+        </section>
+        <div class="movies">
         <section class="movie-section" id="latest">
-            <h2>Latest</h2>
+            <h2>Now playing</h2>
             <div id="latestMovies" class="movie-list"></div>
-            <button class="more-btn" onclick="showMoreMovies('latest')">More Movies</button>
+            <button class="more-btn" onclick="showMoreMovies('latest')">See more</button>
         </section>
         <section class="movie-section" id="hollywood">
             <h2>Hollywood</h2>
             <div id="hollywoodMovies" class="movie-list"></div>
-            <button class="more-btn" onclick="showMoreMovies('hollywood')">More Movies</button>
+            <button class="more-btn" onclick="showMoreMovies('hollywood')">See more</button>
         </section>
         <section class="movie-section" id="bollywood">
             <h2>Bollywood</h2>
             <div id="bollywoodMovies" class="movie-list"></div>
-            <button class="more-btn" onclick="showMoreMovies('bollywood')">More Movies</button>
+            <button class="more-btn" onclick="showMoreMovies('bollywood')">See more</button>
         </section>
         <section class="movie-section" id="tollywood">
             <h2>Tollywood</h2>
             <div id="tollywoodMovies" class="movie-list"></div>
-            <button class="more-btn" onclick="showMoreMovies('tollywood')">More Movies</button>
+            <button class="more-btn" onclick="showMoreMovies('tollywood')">See more</button>
         </section>
-    </main>
+        </div>
 
     <!-- About Section -->
-    <section id="about" class="content">
-        <h2>About</h2>
-        <div class="designer-card">
-            <h3>Hi, I'm BoxDome</h3>
-            <p>Bobby Devarapu, a BTech Computer Science student, is passionate about web design and development. He created BoxDome, a sleek platform blending vibrant visuals with smooth functionality. Inspired by his love for movies, Bobby built BoxDome to let users explore cinema effortlessly, showcasing his knack for combining creativity and technical skill.</p>
-        </div>
-    </section>
+        <section id="about" class="content cinema-about">
+            <h2>About BoxDome</h2>
+            <p>BoxDome is a movie discovery and watchlist app by <a href="https://github.com/bobbydevarapu">Bobby Devarapu</a>.</p>
+        </section>
+    </main>
 
     <!-- Footer -->
     <footer>
@@ -89,12 +101,12 @@
     </footer>
 
     <!-- Back to Top Button -->
-    <button id="backToTop" onclick="scrollToTop()"><i class="fas fa-arrow-up"></i></button>
+    <button id="backToTop" onclick="scrollToTop()" aria-label="Back to top"><i class="fas fa-arrow-up"></i></button>
 
     <!-- Auth Modal -->
     <div id="authModal" class="modal">
         <div class="modal-content">
-            <span class="close-modal" onclick="closeAuthModal()">×</span>
+            <button type="button" class="close-modal" onclick="closeAuthModal()" aria-label="Close sign-in dialog">×</button>
             <form id="loginForm" style="display: none;">
                 <h2>Login</h2>
                 <input type="text" id="loginUsername" placeholder="Username" required>
@@ -119,7 +131,7 @@
     <!-- Trailer Modal -->
     <div id="trailerModal" class="modal">
         <div class="modal-content">
-            <span class="close-modal" onclick="closeModal()">×</span>
+            <button type="button" class="close-modal" onclick="closeModal()" aria-label="Close trailer">×</button>
             <div id="trailerPlayer"></div>
         </div>
     </div>

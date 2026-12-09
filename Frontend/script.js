@@ -24,9 +24,7 @@ let movieData = {};
 async function fetchMovies(category) {
     console.log(`Fetching movies for ${category}`);
     const container = document.getElementById(`${category}Movies`);
-    if (container) {
-        container.innerHTML = '<p>Loading...</p>';
-    }
+    if (container) showMovieStatus(container, 'Loading movies…');
 
     let url;
     try {
@@ -53,21 +51,10 @@ async function fetchMovies(category) {
             throw new Error(`Invalid data format for ${category} movies`);
         }
 
-        return data.results.map(movie => ({
-            id: movie.id,
-            title: movie.title,
-            subtitle: `${new Date(movie.release_date).getFullYear()} • Genre`,
-            rating: movie.vote_average ? movie.vote_average.toFixed(1) : 'N/A',
-            img: movie.poster_path ? `https://image.tmdb.org/t/p/w500${movie.poster_path}` : PLACEHOLDER_IMAGE,
-            overview: movie.overview || 'No overview available.',
-            category: category
-        }));
+        return data.results.map(toMovie);
     } catch (error) {
         console.error(`Error fetching ${category} movies:`, error);
-        if (container) {
-            container.innerHTML = '<p>Failed to load movies. Please try again later.</p>';
-        }
-        return [];
+        return null;
     }
 }
 
@@ -90,7 +77,7 @@ async function fetchMovieTrailer(movieId) {
 }
 
 // Initialize the page
-document.addEventListener('DOMContentLoaded', async () => {
+document.addEventListener('DOMContentLoaded', () => {
     console.log("script.js loaded successfully");
     // Ensure the mobile menu is closed on page load (for index.html)
     const navLinks = document.getElementById('navLinks');
@@ -98,23 +85,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         navLinks.classList.remove('active');
     }
 
-    // Fetch movies for all categories (for both index.html and dashboard.html)
-    if (document.getElementById('latestMovies')) {
-        movieData.latest = await fetchMovies('latest');
-        loadMovies('latestMovies', movieData.latest.slice(0, 4));
-    }
-    if (document.getElementById('hollywoodMovies')) {
-        movieData.hollywood = await fetchMovies('hollywood');
-        loadMovies('hollywoodMovies', movieData.hollywood.slice(0, 4));
-    }
-    if (document.getElementById('bollywoodMovies')) {
-        movieData.bollywood = await fetchMovies('bollywood');
-        loadMovies('bollywoodMovies', movieData.bollywood.slice(0, 4));
-    }
-    if (document.getElementById('tollywoodMovies')) {
-        movieData.tollywood = await fetchMovies('tollywood');
-        loadMovies('tollywoodMovies', movieData.tollywood.slice(0, 4));
-    }
+    loadCategories();
 
     // Back to Top Button Visibility (for index.html)
     window.addEventListener('scroll', () => {
@@ -171,18 +142,22 @@ document.addEventListener('DOMContentLoaded', async () => {
     // Dashboard: Apply saved settings (for dashboard.html)
     applySettings();
 
-    // Index.html: Add event listener for search input
-    const searchInput = document.querySelector('.search-container input');
-    const searchButton = document.querySelector('.search-container button');
-    if (searchInput && searchButton && window.location.pathname.includes('index.html')) {
-        searchInput.addEventListener('input', searchMoviesIndex);
-        searchButton.addEventListener('click', searchMoviesIndex);
-    }
-
-    // Dashboard.html: Add event listener for search input
-    const dashboardSearchInput = document.getElementById('searchInput');
-    if (dashboardSearchInput && window.location.pathname.includes('dashboard.html')) {
-        dashboardSearchInput.addEventListener('input', searchMovies);
+    const searchForm = document.querySelector('.search-container');
+    const searchInput = document.getElementById('searchInput');
+    if (searchForm && searchInput) {
+        searchForm.addEventListener('submit', (event) => {
+            event.preventDefault();
+            searchMoviesIndex();
+        });
+        searchInput.addEventListener('input', () => {
+            if (!searchInput.value.trim()) searchMoviesIndex();
+        });
+    } else if (searchInput) {
+        let debounce;
+        searchInput.addEventListener('input', () => {
+            clearTimeout(debounce);
+            debounce = setTimeout(searchMovies, 280);
+        });
     }
 
     // Add event listeners for login and signup forms
@@ -227,8 +202,6 @@ function toggleMenu() {
     const hamburger = document.querySelector('.hamburger');
     if (!navLinks) return;
     navLinks.classList.toggle('active');
-    // prevent body scroll when menu open
-    document.body.classList.toggle('no-scroll');
     // update aria-expanded for accessibility
     if (hamburger) {
         const expanded = navLinks.classList.contains('active');
@@ -242,7 +215,7 @@ function closeMenuIfMobile() {
     if (!navLinks) return;
     if (window.innerWidth <= 768 && navLinks.classList.contains('active')) {
         navLinks.classList.remove('active');
-        document.body.classList.remove('no-scroll');
+        document.querySelector('.hamburger')?.setAttribute('aria-expanded', 'false');
     }
 }
 
@@ -273,8 +246,8 @@ function openAuthModal(mode = 'login') {
         if (loginForm) loginForm.style.display = 'block';
         if (signupForm) signupForm.style.display = 'none';
     }
-    // close mobile menu if open
     closeMenuIfMobile();
+    (mode === 'signup' ? signupForm : loginForm)?.querySelector('input')?.focus();
 }
 
 function closeAuthModal() {
@@ -290,184 +263,138 @@ function showSignup() {
 function showLogin() {
     openAuthModal('login');
 }
-function loadMovies(containerId, movieList) {
+function toMovie(movie) {
+    return {
+        id: movie.id,
+        title: movie.title || 'Untitled',
+        subtitle: movie.release_date ? movie.release_date.slice(0, 4) : 'Year unavailable',
+        rating: movie.vote_average ? movie.vote_average.toFixed(1) : 'N/A',
+        img: movie.poster_path ? `https://image.tmdb.org/t/p/w500${movie.poster_path}` : PLACEHOLDER_IMAGE,
+        backdrop: /^\/[a-zA-Z0-9_.-]+$/.test(movie.backdrop_path || '') ? `https://image.tmdb.org/t/p/w1280${movie.backdrop_path}` : '',
+        overview: movie.overview || 'No overview available.'
+    };
+}
+
+function showMovieStatus(container, message) {
+    const status = document.createElement('p');
+    status.className = 'movie-status';
+    status.setAttribute('role', 'status');
+    status.textContent = message;
+    container.replaceChildren(status);
+}
+
+function loadCategories() {
+    for (const category of ['latest', 'hollywood', 'bollywood', 'tollywood']) {
+        const id = `${category}Movies`;
+        const container = document.getElementById(id);
+        if (!container) continue;
+        const more = document.querySelector(`#${category} .more-btn`);
+        if (more) more.hidden = true;
+        fetchMovies(category).then(movies => {
+            movieData[category] = movies || [];
+            if (!movies?.length) {
+                showMovieStatus(container, movies ? 'No movies available right now.' : 'Movies are unavailable. Please try again later.');
+                return;
+            }
+            loadMovies(id, movies.slice(0, 4));
+            if (more) more.hidden = movies.length <= 4;
+            const hero = document.getElementById('heroBackdrop');
+            const featured = movies.find(movie => movie.backdrop);
+            if (category === 'latest' && hero && featured) {
+                hero.addEventListener('load', () => { hero.hidden = false; }, { once: true });
+                hero.src = featured.backdrop;
+            }
+        });
+    }
+}
+
+function loadMovies(containerId, movies) {
     const container = document.getElementById(containerId);
     if (!container) return;
-    container.innerHTML = '';
-    const token = localStorage.getItem('token');
-    const isDashboard = document.getElementById('sidebar'); // Check if on dashboard
+    const dashboard = Boolean(document.getElementById('sidebar'));
+    const signedIn = Boolean(localStorage.getItem('token'));
 
-    movieList.forEach(movie => {
-        const card = document.createElement('div');
+    container.replaceChildren(...movies.map(movie => {
+        const card = document.createElement('article');
         card.className = 'movie-card';
-        card.innerHTML = `
-            <img src="${movie.img}" alt="${movie.title}" onerror="this.onerror=null;this.src='${PLACEHOLDER_IMAGE}';">
-            <h3>${movie.title}</h3>
-            <p class="subtitle">${movie.subtitle}</p>
-            <div class="info">
-                <span>Rating:</span>
-                <span class="rating">${movie.rating}</span>
-            </div>
-            ${isDashboard ? `<p class="overview">${movie.overview}</p>` : ''}
-            <div class="buttons">
-                <button onclick="${token && isDashboard ? `addToWishlist('${movie.id}', '${movie.title}', '${movie.img}', '${movie.subtitle}', '${movie.rating}', '${movie.overview}')` : `promptLogin('${movie.id}', '${movie.title}', '${movie.img}', 'wishlist')`}"><i class="fas fa-heart"></i> Favorite</button>
-                <button onclick="${token && isDashboard ? `playTrailer('${movie.id}')` : `promptLogin('${movie.id}', '${movie.title}', '${movie.img}', 'trailer')`}"><i class="fas fa-play"></i> Trailer</button>
-                ${isDashboard ? `<button onclick="showMovieDetails('${movie.id}', '${movie.title}', '${movie.img}', '${movie.subtitle}', '${movie.rating}', '${movie.overview}')"><i class="fas fa-info-circle"></i> Details</button>` : `<button onclick="${token ? `navigateTo('dashboard.html')` : `promptLogin('${movie.id}', '${movie.title}', '${movie.img}', 'details')`}"><i class="fas fa-info"></i> Details</button>`}
-                ${isDashboard ? `<button onclick="showDownloadOptions('${movie.title}')"><i class="fas fa-download"></i> Download</button>` : ''}
-                ${isDashboard ? `<button onclick="shareMovie('${movie.id}', '${movie.title}')"><i class="fas fa-share"></i> Share</button>` : ''}
-            </div>
-        `;
-        container.appendChild(card);
-    });
+
+        const poster = document.createElement('img');
+        poster.src = movie.img;
+        poster.alt = '';
+        poster.loading = 'lazy';
+        poster.decoding = 'async';
+        poster.addEventListener('error', () => { poster.src = PLACEHOLDER_IMAGE; }, { once: true });
+
+        const title = document.createElement('h3');
+        title.textContent = movie.title;
+        const year = document.createElement('p');
+        year.className = 'subtitle';
+        year.textContent = movie.subtitle;
+        const rating = document.createElement('p');
+        rating.className = 'info';
+        rating.textContent = movie.rating === 'N/A' ? 'Unrated' : `★ ${movie.rating} / 10`;
+
+        const actions = document.createElement('div');
+        actions.className = 'buttons';
+        const [id, name, img, subtitle, score, overview] = [movie.id, movie.title, movie.img, movie.subtitle, movie.rating, movie.overview];
+        const controls = [
+            ['Favorite', () => signedIn ? addToWishlist(id, name, img, subtitle, score, overview) : promptLogin(id, name, img, 'wishlist')],
+            ['Trailer', () => signedIn ? playTrailer(id) : promptLogin(id, name, img, 'trailer')],
+            ['Details', () => dashboard ? showMovieDetails(id, name, img, subtitle, score, overview) : signedIn ? navigateTo('dashboard.html') : promptLogin(id, name, img, 'details')]
+        ];
+        if (dashboard) controls.push(['Share', () => shareMovie(id, name)], ['Download', () => showDownloadOptions(name)]);
+        for (const [label, handler] of controls) {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.textContent = label;
+            button.setAttribute('aria-label', `${label}: ${name}`);
+            button.addEventListener('click', handler);
+            actions.append(button);
+        }
+        card.append(poster, title, year, rating, actions);
+        return card;
+    }));
 }
 
-// Index.html: Search Movies
-async function searchMoviesIndex() {
-    console.log("Searching movies on index.html");
-    const query = document.querySelector('.search-container input').value.trim();
-    const searchResultsSection = document.getElementById('searchResults');
-    const searchResultsList = document.getElementById('searchResults');
+let searchRequest;
 
-    // Close mobile menu if open
-    if (window.innerWidth <= 768) {
-        const navLinks = document.getElementById('navLinks');
-        if (navLinks && navLinks.classList.contains('active')) {
-            toggleMenu();
-        }
-    }
-
+async function showSearchResults(dashboard) {
+    searchRequest?.abort();
+    const input = document.getElementById('searchInput');
+    const query = input.value.trim();
+    const section = document.getElementById(dashboard ? 'searchResults' : 'searchResultsSection');
+    const list = document.getElementById(dashboard ? 'searchResultsList' : 'searchResults');
     if (!query) {
-        searchResultsSection.style.display = 'none';
-        document.querySelectorAll('.movies').forEach(section => {
-            section.style.display = 'block';
-        });
+        if (dashboard) showSection('home');
+        else section.hidden = true;
         return;
     }
 
+    if (dashboard) showSection('searchResults');
+    else section.hidden = false;
+    showMovieStatus(list, 'Searching movies…');
+
+    const request = new AbortController();
+    searchRequest = request;
     try {
-        const response = await fetch(`https://api.themoviedb.org/3/search/movie?api_key=${TMDB_API_KEY}&query=${encodeURIComponent(query)}&language=en-US`);
-        const movies = await response.json();
-
-        if (response.ok) {
-            searchResultsSection.style.display = 'grid';
-            document.querySelectorAll('.movies').forEach(section => {
-                section.style.display = 'none';
-            });
-
-            searchResultsList.innerHTML = '';
-
-            if (!movies.results || movies.results.length === 0) {
-                searchResultsList.innerHTML = '<p>No movies found.</p>';
-                return;
-            }
-
-            const token = localStorage.getItem('token');
-            for (const movie of movies.results) {
-                const card = document.createElement('div');
-                card.className = 'movie-card';
-                const img = movie.poster_path ? `https://image.tmdb.org/t/p/w500${movie.poster_path}` : PLACEHOLDER_IMAGE;
-                const subtitle = movie.release_date ? new Date(movie.release_date).getFullYear() : 'N/A';
-                const rating = movie.vote_average ? movie.vote_average.toFixed(1) : 'N/A';
-                const overview = movie.overview || 'No overview available.';
-                card.innerHTML = `
-                    <img src="${img}" alt="${movie.title}" onerror="this.onerror=null;this.src='${PLACEHOLDER_IMAGE}';">
-                    <h3>${movie.title}</h3>
-                    <p class="subtitle">${subtitle} • Genre</p>
-                    <div class="info">
-                        <span>Rating:</span>
-                        <span class="rating">${rating}</span>
-                    </div>
-                    <div class="buttons">
-                        <button onclick="${token ? `addToWishlist('${movie.id}', '${movie.title}', '${img}', '${subtitle} • Genre', '${rating}', '${overview}')` : `promptLogin('${movie.id}', '${movie.title}', '${img}', 'wishlist')`}"><i class="fas fa-heart"></i> Favorite</button>
-                        <button onclick="${token ? `playTrailer('${movie.id}')` : `promptLogin('${movie.id}', '${movie.title}', '${img}', 'trailer')`}"><i class="fas fa-play"></i> Trailer</button>
-                        <button onclick="${token ? `navigateTo('dashboard.html')` : `promptLogin('${movie.id}', '${movie.title}', '${img}', 'details')`}"><i class="fas fa-info"></i> Details</button>
-                    </div>
-                `;
-                searchResultsList.appendChild(card);
-            }
-
-            searchResultsSection.scrollIntoView({ behavior: 'smooth' });
-        } else {
-            showAlert('Failed to search movies. Please try again later.', 'error');
-            searchResultsList.innerHTML = '<p>Failed to load search results.</p>';
-        }
+        const response = await fetch(`https://api.themoviedb.org/3/search/movie?api_key=${TMDB_API_KEY}&query=${encodeURIComponent(query)}&language=en-US`, { signal: request.signal });
+        if (!response.ok) throw new Error('Search unavailable');
+        const data = await response.json();
+        if (request.signal.aborted || input.value.trim() !== query) return;
+        if (data.results?.length) loadMovies(list.id, data.results.map(toMovie));
+        else showMovieStatus(list, 'No movies found for that title.');
+        if (!dashboard) section.scrollIntoView({ block: 'start' });
     } catch (error) {
-        console.error('Error searching movies on index.html:', error);
-        showAlert('Error searching movies. Please try again later.', 'error');
-        searchResultsList.innerHTML = '<p>Error loading search results.</p>';
+        if (!request.signal.aborted) showMovieStatus(list, 'Search is unavailable. Please try again.');
     }
 }
 
-// Dashboard: Search Movies
-async function searchMovies() {
-    console.log("Searching movies on dashboard");
-    const query = document.getElementById('searchInput').value.trim();
-    const searchResultsSection = document.getElementById('searchResults');
-    const searchResultsList = document.getElementById('searchResultsList');
+function searchMoviesIndex() {
+    return showSearchResults(false);
+}
 
-    // Close sidebar on mobile when searching
-    if (window.innerWidth <= 768) {
-        const sidebar = document.getElementById('sidebar');
-        if (sidebar && sidebar.classList.contains('active')) {
-            toggleSidebar();
-        }
-    }
-
-    if (!query) {
-        searchResultsSection.style.display = 'none';
-        showSection('home');
-        return;
-    }
-
-    try {
-        const response = await fetch(`https://api.themoviedb.org/3/search/movie?api_key=${TMDB_API_KEY}&query=${encodeURIComponent(query)}&language=en-US`);
-        const movies = await response.json();
-
-        if (response.ok) {
-            searchResultsSection.style.display = 'block';
-            showSection('searchResults');
-            searchResultsList.innerHTML = '';
-
-            if (!movies.results || movies.results.length === 0) {
-                searchResultsList.innerHTML = '<p>No movies found.</p>';
-                return;
-            }
-
-            for (const movie of movies.results) {
-                const card = document.createElement('div');
-                card.className = 'movie-card';
-                const img = movie.poster_path ? `https://image.tmdb.org/t/p/w500${movie.poster_path}` : PLACEHOLDER_IMAGE;
-                const subtitle = movie.release_date ? new Date(movie.release_date).getFullYear() : 'N/A';
-                const rating = movie.vote_average ? movie.vote_average.toFixed(1) : 'N/A';
-                const overview = movie.overview || 'No overview available.';
-                card.innerHTML = `
-                    <img src="${img}" alt="${movie.title}" onerror="this.onerror=null;this.src='${PLACEHOLDER_IMAGE}';">
-                    <h3>${movie.title}</h3>
-                    <p class="subtitle">${subtitle} • Genre</p>
-                    <div class="info">
-                        <span>Rating:</span>
-                        <span class="rating">${rating}</span>
-                    </div>
-                    <p class="overview">${overview}</p>
-                    <div class="buttons">
-                        <button onclick="addToWishlist('${movie.id}', '${movie.title}', '${img}', '${subtitle} • Genre', '${rating}', '${overview}')"><i class="fas fa-heart"></i> Favorite</button>
-                        <button onclick="playTrailer('${movie.id}')"><i class="fas fa-play"></i> Trailer</button>
-                        <button onclick="showMovieDetails('${movie.id}', '${movie.title}', '${img}', '${subtitle} • Genre', '${rating}', '${overview}')"><i class="fas fa-info-circle"></i> Details</button>
-                        <button onclick="showDownloadOptions('${movie.title}')"><i class="fas fa-download"></i> Download</button>
-                        <button onclick="shareMovie('${movie.id}', '${movie.title}')"><i class="fas fa-share"></i> Share</button>
-                    </div>
-                `;
-                searchResultsList.appendChild(card);
-            }
-        } else {
-            showAlert('Failed to search movies. Please try again later.', 'error');
-            searchResultsList.innerHTML = '<p>Failed to load search results.</p>';
-        }
-    } catch (error) {
-        console.error('Error searching movies:', error);
-        showAlert('Error searching movies. Please try again later.', 'error');
-        searchResultsList.innerHTML = '<p>Error loading search results.</p>';
-    }
+function searchMovies() {
+    return showSearchResults(true);
 }
 
 // Navigate to a URL
@@ -535,27 +462,8 @@ function showSection(sectionId) {
         loadWatchLater();
     } else if (sectionId === 'adminPanel') {
         loadAdminPanel();
-    } else if (sectionId === 'home') {
-        fetchMovies('latest').then(movies => {
-            movieData.latest = movies;
-            loadMovies('latestMovies', movieData.latest.slice(0, 4));
-        });
-        fetchMovies('hollywood').then(movies => {
-            movieData.hollywood = movies;
-            loadMovies('hollywoodMovies', movieData.hollywood.slice(0, 4));
-        });
-        fetchMovies('bollywood').then(movies => {
-            movieData.bollywood = movies;
-            loadMovies('bollywoodMovies', movieData.bollywood.slice(0, 4));
-        });
-        fetchMovies('tollywood').then(movies => {
-            movieData.tollywood = movies;
-            loadMovies('tollywoodMovies', movieData.tollywood.slice(0, 4));
-        });
-    }
-
-    if (window.innerWidth <= 768) {
-        toggleSidebar();
+    } else if (sectionId === 'home' && !Object.keys(movieData).length) {
+        loadCategories();
     }
 }
 
@@ -1234,13 +1142,18 @@ function showMovieDetails(id, title, img, subtitle, rating, overview) {
     console.log(`Showing details for ${title}`);
     const modal = document.getElementById('detailsModal');
     const detailsContainer = document.getElementById('movieDetails');
-    detailsContainer.innerHTML = `
-    <img src="${img}" alt="${title}" onerror="this.onerror=null;this.src='${PLACEHOLDER_IMAGE}';">
-        <h3>${title}</h3>
-        <p>${subtitle}</p>
-        <p>Rating: ${rating}</p>
-        <p>${overview}</p>
-    `;
+    const poster = document.createElement('img');
+    poster.src = img;
+    poster.alt = '';
+    poster.addEventListener('error', () => { poster.src = PLACEHOLDER_IMAGE; }, { once: true });
+    const heading = document.createElement('h3');
+    heading.textContent = title;
+    const fields = [subtitle, `Rating: ${rating}`, overview].map(text => {
+        const paragraph = document.createElement('p');
+        paragraph.textContent = text;
+        return paragraph;
+    });
+    detailsContainer.replaceChildren(poster, heading, ...fields);
     modal.style.display = 'flex';
 }
 
@@ -1311,44 +1224,19 @@ function showMoreMovies(category) {
     console.log(`Showing more movies for ${category}`);
     const container = document.getElementById(`${category}Movies`);
     const moreBtn = document.querySelector(`#${category} .more-btn`);
+    if (!container || !moreBtn || !movieData[category]?.length) return;
     const isExpanded = container.classList.contains('expanded');
+    moreBtn.setAttribute('aria-expanded', String(!isExpanded));
 
     if (!isExpanded) {
         container.classList.add('expanded');
         loadMovies(`${category}Movies`, movieData[category]);
-        moreBtn.textContent = 'Show Less';
+        moreBtn.textContent = 'Show less';
     } else {
         container.classList.remove('expanded');
         loadMovies(`${category}Movies`, movieData[category].slice(0, 4));
-        moreBtn.textContent = 'More Movies';
-        document.getElementById(category).scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-}
-
-function toggleMenu() {
-    console.log("Toggling menu");
-    const navLinks = document.getElementById('navLinks');
-    const isMobile = window.innerWidth <= 768;
-
-    if (navLinks) {
-        navLinks.classList.toggle('active');
-
-        if (isMobile) {
-            const existingCloseMark = navLinks.querySelector('.close-menu');
-            if (navLinks.classList.contains('active')) {
-                if (!existingCloseMark) {
-                    const closeMark = document.createElement('span');
-                    closeMark.className = 'close-menu';
-                    closeMark.textContent = '×';
-                    closeMark.onclick = toggleMenu;
-                    navLinks.appendChild(closeMark);
-                }
-            } else {
-                if (existingCloseMark) {
-                    existingCloseMark.remove();
-                }
-            }
-        }
+        moreBtn.textContent = 'See more';
+        document.getElementById(category).scrollIntoView({ block: 'start' });
     }
 }
 

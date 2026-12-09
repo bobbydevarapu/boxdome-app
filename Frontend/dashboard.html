@@ -7,13 +7,14 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="dashboard.css">
+    <link rel="stylesheet" href="cinema.css">
     <link rel="icon" type="image/png" href="favicon.png">
 </head>
-<body>
+<body class="cinema cinema-dashboard">
     <header>
-        <div class="hamburger" onclick="toggleSidebar()">
-            <i class="fas fa-bars"></i>
-        </div>
+        <button type="button" class="hamburger" onclick="toggleSidebar()" aria-label="Toggle dashboard menu" aria-controls="sidebar" aria-expanded="false">
+            <i class="fas fa-bars" aria-hidden="true"></i>
+        </button>
         <div class="brand">
             <div class="brand-icon" aria-hidden="true">
                 <!-- Compact SVG film clapper icon -->
@@ -67,106 +68,19 @@
 
     <div class="main-content">
         <div class="search-bar">
-            <input type="text" id="searchInput" placeholder="Search for movies..." oninput="searchMovies()">
+            <input type="search" id="searchInput" placeholder="Search by movie title" aria-label="Movie title">
             <i class="fas fa-search search-icon"></i>
         </div>
 
         <div class="content-section" id="home">
-            <h2>Latest Movies</h2>
-            <div class="movie-list" id="latestMovies">
-                <div class="movie-card">
-                    <div class="movie-card-top">
-                        <img src="data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22200%22%20height%3D%22250%22%20viewBox%3D%220%200%20200%20250%22%3E%3Crect%20width%3D%22100%25%22%20height%3D%22100%25%22%20fill%3D%22%2328343d%22/%3E%3Ctext%20x%3D%2250%25%22%20y%3D%2250%25%22%20dominant-baseline%3D%22middle%22%20text-anchor%3D%22middle%22%20fill%3D%22%236b7780%22%20font-family%3D%22Arial%2C%20Helvetica%2C%20sans-serif%22%20font-size%3D%2214%22%3ENo%20Image%3C/text%3E%3C/svg%3E" alt="Movie Poster">
-                    </div>
-                    <div class="card-top-icons">
-                        <button class="icon-btn favorite-btn" aria-label="Add A Minecraft Movie to favorites" onclick="toggleFavorite(this, 'A Minecraft Movie')"><i class="fas fa-heart" aria-hidden="true"></i></button>
-                        <button class="icon-btn share-btn" aria-label="Share A Minecraft Movie" onclick="shareMovie(this, 'A Minecraft Movie')"><i class="fas fa-share-alt" aria-hidden="true"></i></button>
-                    </div>
-                    <h3>A Minecraft Movie</h3>
-                    <div class="subtitle">2025 - Genre</div>
-                    <div class="info">
-                        <span>Rating: 6.1</span>
-                    </div>
-                    <div class="buttons">
-                        <button class="trailer-btn" onclick="showTrailer('https://www.youtube.com/embed/dQw4w9WgXcQ')"><i class="fas fa-play"></i> Trailer</button>
-                        <button class="details-btn" onclick="showDetails('A Minecraft Movie', '2025', '6.1', 'data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22200%22%20height%3D%22250%22%20viewBox%3D%220%200%20200%20250%22%3E%3Crect%20width%3D%22100%25%22%20height%3D%22100%25%22%20fill%3D%22%2328343d%22/%3E%3Ctext%20x%3D%2250%25%22%20y%3D%2250%25%22%20dominant-baseline%3D%22middle%22%20text-anchor%3D%22middle%22%20fill%3D%22%236b7780%22%20font-family%3D%22Arial%2C%20Helvetica%2C%20sans-serif%22%20font-size%3D%2214%22%3ENo%20Image%3C/text%3E%3C/svg%3E')"><i class="fas fa-info-circle"></i> Details</button>
-                        <button class="download-btn" onclick="showDownloadOptions('A Minecraft Movie')"><i class="fas fa-download"></i> Download</button>
-                    </div>
-                </div>
-                <!-- Add more movie cards as needed -->
-            </div>
-
-            <h2>Hollywood Movies</h2>
-            <div class="movie-list" id="hollywoodMovies">
-                <div class="movie-card">
-                    <div class="movie-card-top">
-                        <img src="data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22200%22%20height%3D%22250%22%20viewBox%3D%220%200%20200%20250%22%3E%3Crect%20width%3D%22100%25%22%20height%3D%22100%25%22%20fill%3D%22%2328343d%22/%3E%3Ctext%20x%3D%2250%25%22%20y%3D%2250%25%22%20dominant-baseline%3D%22middle%22%20text-anchor%3D%22middle%22%20fill%3D%22%236b7780%22%20font-family%3D%22Arial%2C%20Helvetica%2C%20sans-serif%22%20font-size%3D%2214%22%3ENo%20Image%3C/text%3E%3C/svg%3E" alt="Movie Poster">
-                    </div>
-                    <div class="card-top-icons">
-                        <button class="icon-btn favorite-btn" aria-label="Add In the Lost Lands to favorites" onclick="toggleFavorite(this, 'In the Lost Lands')"><i class="fas fa-heart" aria-hidden="true"></i></button>
-                        <button class="icon-btn share-btn" aria-label="Share In the Lost Lands" onclick="shareMovie(this, 'In the Lost Lands')"><i class="fas fa-share-alt" aria-hidden="true"></i></button>
-                    </div>
-                    <h3>In the Lost Lands</h3>
-                    <div class="subtitle">2025 - Genre</div>
-                    <div class="info">
-                        <span>Rating: 6.2</span>
-                    </div>
-                    <div class="buttons">
-                        <button class="trailer-btn" onclick="showTrailer('https://www.youtube.com/embed/dQw4w9WgXcQ')"><i class="fas fa-play"></i> Trailer</button>
-                        <button class="details-btn" onclick="showDetails('In the Lost Lands', '2025', '6.2', 'data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22200%22%20height%3D%22250%22%20viewBox%3D%220%200%20200%20250%22%3E%3Crect%20width%3D%22100%25%22%20height%3D%22100%25%22%20fill%3D%22%2328343d%22/%3E%3Ctext%20x%3D%2250%25%22%20y%3D%2250%25%22%20dominant-baseline%3D%22middle%22%20text-anchor%3D%22middle%22%20fill%3D%22%236b7780%22%20font-family%3D%22Arial%2C%20Helvetica%2C%20sans-serif%22%20font-size%3D%2214%22%3ENo%20Image%3C/text%3E%3C/svg%3E')"> <i class="fas fa-info-circle"></i> Details</button>
-                        <button class="download-btn" onclick="showDownloadOptions('In the Lost Lands')"><i class="fas fa-download"></i> Download</button>
-                    </div>
-                </div>
-                <!-- Add more movie cards as needed -->
-            </div>
-
-            <h2>Bollywood Movies</h2>
-            <div class="movie-list" id="bollywoodMovies">
-                <div class="movie-card">
-                    <div class="movie-card-top">
-                        <img src="data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22200%22%20height%3D%22250%22%20viewBox%3D%220%200%20200%20250%22%3E%3Crect%20width%3D%22100%25%22%20height%3D%22100%25%22%20fill%3D%22%2328343d%22/%3E%3Ctext%20x%3D%2250%25%22%20y%3D%2250%25%22%20dominant-baseline%3D%22middle%22%20text-anchor%3D%22middle%22%20fill%3D%22%236b7780%22%20font-family%3D%22Arial%2C%20Helvetica%2C%20sans-serif%22%20font-size%3D%2214%22%3ENo%20Image%3C/text%3E%3C/svg%3E" alt="Movie Poster">
-                    </div>
-                    <div class="card-top-icons">
-                        <button class="icon-btn favorite-btn" aria-label="Add Novocaine to favorites" onclick="toggleFavorite(this, 'Novocaine')"><i class="fas fa-heart" aria-hidden="true"></i></button>
-                        <button class="icon-btn share-btn" aria-label="Share Novocaine" onclick="shareMovie(this, 'Novocaine')"><i class="fas fa-share-alt" aria-hidden="true"></i></button>
-                    </div>
-                    <h3>Novocaine</h3>
-                    <div class="subtitle">2025 - Genre</div>
-                    <div class="info">
-                        <span>Rating: 6.9</span>
-                    </div>
-                    <div class="buttons">
-                        <button class="trailer-btn" onclick="showTrailer('https://www.youtube.com/embed/dQw4w9WgXcQ')"><i class="fas fa-play"></i> Trailer</button>
-                        <button class="details-btn" onclick="showDetails('Novocaine', '2025', '6.9', 'data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22200%22%20height%3D%22250%22%20viewBox%3D%220%200%20200%20250%22%3E%3Crect%20width%3D%22100%25%22%20height%3D%22100%25%22%20fill%3D%22%2328343d%22/%3E%3Ctext%20x%3D%2250%25%22%20y%3D%2250%25%22%20dominant-baseline%3D%22middle%22%20text-anchor%3D%22middle%22%20fill%3D%22%236b7780%22%20font-family%3D%22Arial%2C%20Helvetica%2C%20sans-serif%22%20font-size%3D%2214%22%3ENo%20Image%3C/text%3E%3C/svg%3E')"> <i class="fas fa-info-circle"></i> Details</button>
-                        <button class="download-btn" onclick="showDownloadOptions('Novocaine')"><i class="fas fa-download"></i> Download</button>
-                    </div>
-                </div>
-                <!-- Add more movie cards as needed -->
-            </div>
-
-            <h2>Tollywood Movies</h2>
-            <div class="movie-list" id="tollywoodMovies">
-                <div class="movie-card">
-                    <div class="movie-card-top">
-                        <img src="data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22200%22%20height%3D%22250%22%20viewBox%3D%220%200%20200%20250%22%3E%3Crect%20width%3D%22100%25%22%20height%3D%22100%25%22%20fill%3D%22%2328343d%22/%3E%3Ctext%20x%3D%2250%25%22%20y%3D%2250%25%22%20dominant-baseline%3D%22middle%22%20text-anchor%3D%22middle%22%20fill%3D%22%236b7780%22%20font-family%3D%22Arial%2C%20Helvetica%2C%20sans-serif%22%20font-size%3D%2214%22%3ENo%20Image%3C/text%3E%3C/svg%3E" alt="Movie Poster">
-                    </div>
-                    <div class="card-top-icons">
-                        <button class="icon-btn favorite-btn" aria-label="Add Carjackers to favorites" onclick="toggleFavorite(this, 'Carjackers')"><i class="fas fa-heart" aria-hidden="true"></i></button>
-                        <button class="icon-btn share-btn" aria-label="Share Carjackers" onclick="shareMovie(this, 'Carjackers')"><i class="fas fa-share-alt" aria-hidden="true"></i></button>
-                    </div>
-                    <h3>Carjackers</h3>
-                    <div class="subtitle">2025 - Genre</div>
-                    <div class="info">
-                        <span>Rating: 6.2</span>
-                    </div>
-                    <div class="buttons">
-                        <button class="trailer-btn" onclick="showTrailer('https://www.youtube.com/embed/dQw4w9WgXcQ')"><i class="fas fa-play"></i> Trailer</button>
-                        <button class="details-btn" onclick="showDetails('Carjackers', '2025', '6.2', 'data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22200%22%20height%3D%22250%22%20viewBox%3D%220%200%20200%20250%22%3E%3Crect%20width%3D%22100%25%22%20height%3D%22100%25%22%20fill%3D%22%2328343d%22/%3E%3Ctext%20x%3D%2250%25%22%20y%3D%2250%25%22%20dominant-baseline%3D%22middle%22%20text-anchor%3D%22middle%22%20fill%3D%22%236b7780%22%20font-family%3D%22Arial%2C%20Helvetica%2C%20sans-serif%22%20font-size%3D%2214%22%3ENo%20Image%3C/text%3E%3C/svg%3E')"> <i class="fas fa-info-circle"></i> Details</button>
-                        <button class="download-btn" onclick="showDownloadOptions('Carjackers')"><i class="fas fa-download"></i> Download</button>
-                    </div>
-                </div>
-                <!-- Add more movie cards as needed -->
-            </div>
+            <h2>Now playing</h2>
+            <div class="movie-list" id="latestMovies"></div>
+            <h2>Hollywood</h2>
+            <div class="movie-list" id="hollywoodMovies"></div>
+            <h2>Bollywood</h2>
+            <div class="movie-list" id="bollywoodMovies"></div>
+            <h2>Tollywood</h2>
+            <div class="movie-list" id="tollywoodMovies"></div>
         </div>
 
     <div class="content-section hidden" id="searchResults">
