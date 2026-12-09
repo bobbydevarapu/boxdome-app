@@ -1,11 +1,11 @@
 /* Shared presentation for discovery and the signed-in dashboard. */
 .cinema {
-    --cinema-bg: #0d1117;
-    --cinema-surface: #161c25;
-    --cinema-border: #2c3644;
+    --cinema-bg: #0b0d1a;
+    --cinema-surface: #16192b;
+    --cinema-border: #34394e;
     --cinema-ink: #f4f6fa;
     --cinema-muted: #a6b3c4;
-    --cinema-accent: #fac875;
+    --cinema-accent: #ff5b85;
     background: var(--cinema-bg);
     color: var(--cinema-ink);
     animation: none;
@@ -93,25 +93,29 @@
 
 .cinema .cinema-primary, .cinema .search-container button, .cinema .modal-content form button {
     background: var(--cinema-accent);
-    color: #21180a;
+    color: #1c0a13;
     border-color: transparent;
     box-shadow: none;
 }
 
 .cinema .cinema-primary:hover, .cinema .search-container button:hover {
-    background: #ffdaa0;
-    color: #21180a;
+    background: #ff83a2;
+    color: #1c0a13;
 }
 
 .cinema-hero {
     isolation: isolate;
     position: relative;
     display: grid;
-    align-items: center;
-    min-height: clamp(25rem, 53vw, 36rem);
+    align-items: end;
+    width: min(100% - 2 * clamp(1rem, 4vw, 3.5rem), 82rem);
+    min-height: clamp(23rem, 41vw, 34rem);
+    margin: clamp(1rem, 3vw, 2rem) auto 0;
     overflow: hidden;
-    background: radial-gradient(ellipse at 78% 35%, #334356, transparent 57%), #0d1117;
-    border-bottom: 1px solid var(--cinema-border);
+    border: 1px solid var(--cinema-border);
+    border-radius: 1.15rem;
+    background: radial-gradient(ellipse at 85% 12%, #592751, transparent 61%),
+                radial-gradient(ellipse at 77% 97%, #333480, transparent 65%), var(--cinema-bg);
 }
 
 .cinema-hero::after {
@@ -119,50 +123,105 @@
     position: absolute;
     inset: 0;
     z-index: -1;
-    background: linear-gradient(90deg, #0d1117 3%, rgba(13,17,23,.95) 26%, rgba(13,17,23,.50) 73%),
-                linear-gradient(0deg, #0d1117, transparent 30%);
+    background: linear-gradient(90deg, rgba(10,10,24,.97) 0%, rgba(10,10,24,.83) 25%, transparent 80%),
+                linear-gradient(0deg, rgba(10,10,24,.9), transparent 48%);
     pointer-events: none;
 }
 
-.cinema-backdrop {
-    position: absolute;
-    inset: 0;
-    z-index: -2;
-    width: 100%;
-    height: 100%;
+.cinema-art, .cinema-art img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.cinema-art { z-index: -2; }
+.cinema-art img {
     object-fit: cover;
-    object-position: 62% center;
-    animation: cinema-art-in 450ms ease both;
+    object-position: 60% center;
+    animation: cinema-art-in 380ms ease both;
 }
 
-.cinema-hero-content, .cinema-home .movies, .cinema-results, .cinema-home .cinema-about {
+.cinema-discovery, .cinema-home .movies, .cinema-results, .cinema-home .cinema-about {
     width: min(100% - 2 * clamp(1rem, 4vw, 3.5rem), 82rem);
     margin-inline: auto;
 }
 
-.cinema-hero-content { padding-block: clamp(2.5rem, 7vw, 6rem); }
-.cinema-hero h1 {
-    max-width: 12ch;
-    font-family: Georgia, serif;
-    font-size: clamp(2.8rem, 7vw, 6.3rem);
-    font-weight: 700;
-    line-height: .98;
-    letter-spacing: -.045em;
+.cinema-hero-content { padding: clamp(1.2rem, 4.4vw, 4rem); padding-bottom: clamp(4.1rem, 6vw, 5rem); }
+.cinema .cinema-feature-label {
+    color: #ffafc4;
+    margin: 0 0 .45rem;
+    font-weight: 600;
+    font-size: .82rem;
+    letter-spacing: .03em;
 }
 
-.cinema-hero p {
-    max-width: 43ch;
-    margin-top: 1.1rem;
-    color: #d8e0eb;
-    line-height: 1.65;
+.cinema-hero h1 {
+    max-width: 16ch;
+    font-size: clamp(2.15rem, 5.5vw, 5.8rem);
+    font-weight: 700;
+    line-height: 1.02;
+    letter-spacing: -.04em;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
 }
+
+.cinema-feature-copy > p {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    overflow: hidden;
+    max-width: 49ch;
+    margin-top: .85rem;
+    color: #e2e5f0;
+    line-height: 1.55;
+}
+
+.cinema-feature-actions { display: flex; flex-wrap: wrap; gap: .55rem; margin-top: 1.2rem; }
+.cinema-feature-actions > * {
+    display: inline-flex;
+    align-items: center;
+    gap: .45rem;
+    min-height: 2.75rem;
+    padding: .5rem .85rem;
+    border: 1px solid #5a526d;
+    border-radius: .65rem;
+    background: #191729;
+    color: #fff;
+    font-size: .88rem;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+}
+.cinema-feature-actions a:hover { border-color: var(--cinema-accent); }
+
+.cinema-feature-controls {
+    position: absolute;
+    right: clamp(.65rem, 2.5vw, 1.5rem);
+    bottom: .65rem;
+    display: flex;
+    align-items: center;
+    gap: .55rem;
+    color: #e2e5ef;
+    font-size: .8rem;
+}
+.cinema-feature-controls button {
+    display: grid;
+    width: 2.75rem;
+    height: 2.75rem;
+    place-items: center;
+    padding: 0;
+    border: 1px solid #5a526d;
+    border-radius: .7rem;
+    background: #141626;
+    color: #fff;
+    font: 1.8rem/1 system-ui, sans-serif;
+    cursor: pointer;
+}
+.cinema-feature-controls button:hover { border-color: var(--cinema-accent); color: var(--cinema-accent); }
+.cinema-discovery { margin-top: 1.15rem; }
 
 .cinema .search-container {
     display: flex;
     align-items: stretch;
     flex-direction: row;
-    max-width: 36rem;
-    margin: 1.5rem 0 0;
+    max-width: 38rem;
+    margin: 0;
     padding: 0.35rem;
     gap: 0.35rem;
     border: 1px solid #4a5667;
@@ -181,20 +240,33 @@
 
 .cinema .search-container input { flex: 1; padding: .65rem; border: 0; }
 .cinema .search-container button { width: auto; min-height: 2.7rem; white-space: nowrap; padding: .55rem .8rem; border-radius: .55rem; }
-.cinema-categories { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1.25rem; }
-.cinema-categories a {
-    display: inline-flex;
-    align-items: center;
-    min-height: 2.65rem;
-    padding: .3rem .75rem;
-    border: 1px solid #475160;
-    border-radius: 2rem;
-    background: rgba(13, 17, 23, .8);
-    color: #e6edf6;
-    font-size: .84rem;
-    text-decoration: none;
+.cinema-categories {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: clamp(.5rem, 1.5vw, 1rem);
+    margin-top: 1.15rem;
 }
-.cinema-categories a:hover { border-color: var(--cinema-accent); color: var(--cinema-accent); }
+.cinema-categories a {
+    isolation: isolate;
+    position: relative;
+    display: flex;
+    align-items: end;
+    overflow: hidden;
+    min-height: clamp(4rem, 10vw, 7rem);
+    padding: .65rem .8rem;
+    border: 1px solid var(--cinema-border);
+    border-radius: .85rem;
+    background: linear-gradient(135deg, #31255a, #17182b 75%);
+    color: #fff;
+    font-weight: 600;
+    text-decoration: none;
+    transition: border-color 180ms ease, transform 180ms ease;
+}
+.cinema-categories a:nth-child(2n) { background: linear-gradient(135deg, #522745, #17182b); }
+.cinema-categories img, .cinema-categories a::after { position: absolute; inset: 0; width: 100%; height: 100%; }
+.cinema-categories img { z-index: -2; object-fit: cover; }
+.cinema-categories a::after { z-index: -1; content: ""; background: linear-gradient(0deg, #110f20 5%, transparent 88%); }
+.cinema-categories a:hover { border-color: var(--cinema-accent); transform: translateY(-2px); }
 
 .cinema-home .movies, .cinema-home .cinema-about, .cinema-results {
     padding: 2rem 0;
@@ -267,7 +339,43 @@
 .cinema .movie-card .buttons button::before { display: none; }
 .cinema .more-btn { margin: 1rem 0 0; }
 .cinema .modal-content { max-width: min(34rem, calc(100vw - 2rem)); background: #171e28; border: 1px solid var(--cinema-border); color: var(--cinema-ink); box-shadow: none; animation: cinema-dialog-in 170ms ease-out both; }
-.cinema .modal-content .close-modal { background: #263140; color: #fff; border: 0; }
+.cinema .modal-content > .close-modal {
+    position: absolute;
+    inset: .8rem .8rem auto auto;
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    background: #282b41;
+    color: #fff;
+    border: 1px solid var(--cinema-border);
+    border-radius: .75rem;
+    box-shadow: none;
+    transform: none;
+    font: 1.5rem/1 system-ui, sans-serif;
+}
+.cinema #authModal .modal-content {
+    width: min(100% - 2rem, 28rem);
+    max-height: calc(100dvh - 2rem);
+    overflow: auto;
+    padding: 2.1rem clamp(1rem, 5vw, 2rem) 1.5rem;
+    background: #171a2c;
+}
+.cinema #authModal form h2 { margin: 0 2rem .95rem 0; text-align: left; }
+.cinema #authModal form input { min-height: 2.75rem; margin: .35rem 0; border: 1px solid var(--cinema-border); }
+.cinema #authModal form input:focus { outline: 2px solid var(--cinema-accent); outline-offset: -2px; }
+.cinema #authModal form button[type="submit"] {
+    min-height: 2.75rem;
+    margin-top: .65rem;
+    background: var(--cinema-accent);
+    color: #1c0a13;
+    box-shadow: none;
+    transform: none;
+    font-weight: 700;
+}
+.cinema #authModal form button[type="submit"]:hover { background: #ff83a2; }
+.cinema #authModal [role="status"]:empty { display: none; }
 .cinema .modal-content a, .cinema-about a { color: var(--cinema-accent); }
 .cinema .footer-content { max-width: 82rem; margin-inline: auto; }
 .cinema footer { background: #111720; border-top: 1px solid var(--cinema-border); }
@@ -299,7 +407,7 @@
 }
 
 @media (max-width: 580px) {
-    .cinema .movie-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .cinema .movie-list, .cinema-categories { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .cinema-hero::after { background: linear-gradient(90deg, rgba(13,17,23,.92), rgba(13,17,23,.55)), linear-gradient(0deg, #0d1117, transparent 60%); }
 }
 
@@ -309,5 +417,5 @@
         animation-iteration-count: 1 !important;
         transition-duration: .01ms !important;
     }
-    .cinema .movie-card:hover { transform: none; }
+    .cinema .movie-card:hover, .cinema-categories a:hover { transform: none; }
 }

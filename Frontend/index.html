@@ -29,25 +29,38 @@
 
     <main>
         <section class="cinema-hero" aria-labelledby="hero-title">
-            <img id="heroBackdrop" class="cinema-backdrop" alt="" hidden>
+            <div class="cinema-art" id="heroArt" aria-hidden="true"></div>
             <div class="cinema-hero-content">
-                <h1 id="hero-title">Find your next movie.</h1>
-                <p>Discover films, watch trailers, and save the titles you want to come back to.</p>
-                <form class="search-container" role="search" aria-label="Search movies">
-                    <input type="search" id="searchInput" placeholder="Search by movie title" aria-label="Movie title">
-                    <button type="submit" class="cinema-primary"><i class="fas fa-search" aria-hidden="true"></i> Search</button>
-                </form>
-                <nav class="cinema-categories" aria-label="Movie categories">
-                    <a href="#latest">Now playing</a>
-                    <a href="#hollywood">Hollywood</a>
-                    <a href="#bollywood">Bollywood</a>
-                    <a href="#tollywood">Tollywood</a>
-                </nav>
+                <p class="cinema-feature-label" id="featureLabel" hidden>Now playing</p>
+                <div class="cinema-feature-copy" aria-live="polite" aria-atomic="true">
+                    <h1 id="hero-title">Movie night starts here</h1>
+                    <p id="featuredDescription">Explore movies, find trailers, and build your watchlist.</p>
+                </div>
+                <div class="cinema-feature-actions">
+                    <button id="featuredTrailer" class="cinema-primary" type="button" hidden>▶ Watch trailer</button>
+                    <a href="#latest">Browse movies <span aria-hidden="true">↓</span></a>
+                </div>
+            </div>
+            <div class="cinema-feature-controls" id="featuredControls" hidden>
+                <button type="button" id="featurePrevious" aria-label="Previous featured movie">‹</button>
+                <span id="featureCounter" aria-hidden="true"></span>
+                <button type="button" id="featureNext" aria-label="Next featured movie">›</button>
             </div>
         </section>
+        <div class="cinema-discovery">
+            <form class="search-container" role="search" aria-label="Search movies">
+                <input type="search" id="searchInput" placeholder="Search by movie title" aria-label="Movie title">
+                <button type="submit"><i class="fas fa-search" aria-hidden="true"></i> Search</button>
+            </form>
+            <nav class="cinema-categories" aria-label="Movie categories">
+                <a href="#latest" data-category="latest">Now playing</a>
+                <a href="#hollywood" data-category="hollywood">Hollywood</a>
+                <a href="#bollywood" data-category="bollywood">Bollywood</a>
+                <a href="#tollywood" data-category="tollywood">Tollywood</a>
+            </nav>
+        </div>
         <section id="searchResultsSection" class="cinema-results" hidden aria-labelledby="search-title">
             <h2 id="search-title">Search results</h2>
-            <p id="searchStatus" role="status"></p>
             <div id="searchResults" class="movie-list"></div>
         </section>
         <div class="movies">
@@ -104,26 +117,26 @@
     <button id="backToTop" onclick="scrollToTop()" aria-label="Back to top"><i class="fas fa-arrow-up"></i></button>
 
     <!-- Auth Modal -->
-    <div id="authModal" class="modal">
+    <div id="authModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
         <div class="modal-content">
             <button type="button" class="close-modal" onclick="closeAuthModal()" aria-label="Close sign-in dialog">×</button>
             <form id="loginForm" style="display: none;">
-                <h2>Login</h2>
-                <input type="text" id="loginUsername" placeholder="Username" required>
-                <input type="password" id="loginPassword" placeholder="Password" required>
-                <button type="button" onclick="login()">Login</button>
+                <h2 id="loginTitle">Log in</h2>
+                <input type="text" id="loginUsername" aria-label="Username" autocomplete="username" placeholder="Username" required>
+                <input type="password" id="loginPassword" aria-label="Password" autocomplete="current-password" placeholder="Password" required>
+                <button type="submit">Log in</button>
                 <p>Not a member? <a href="#" onclick="showSignup()">Sign Up</a></p>
-                <p id="authMessage"></p>
+                <p id="authMessage" role="status"></p>
             </form>
             <form id="signupForm" style="display: none;">
-                <h2>Sign Up</h2>
-                <input type="text" id="signupUsername" placeholder="Username" required>
-                <input type="email" id="signupEmail" placeholder="Email" required>
-                <input type="password" id="signupPassword" placeholder="Password" required>
-                <input type="password" id="confirmPassword" placeholder="Confirm Password" required>
-                <button type="button" onclick="signup()">Sign Up</button>
+                <h2 id="signupTitle">Create an account</h2>
+                <input type="text" id="signupUsername" aria-label="Username" autocomplete="username" placeholder="Username" required>
+                <input type="email" id="signupEmail" aria-label="Email" autocomplete="email" placeholder="Email" required>
+                <input type="password" id="signupPassword" aria-label="Password" autocomplete="new-password" placeholder="Password" required>
+                <input type="password" id="confirmPassword" aria-label="Confirm password" autocomplete="new-password" placeholder="Confirm password" required>
+                <button type="submit">Sign up</button>
                 <p>Already a member? <a href="#" onclick="showLogin()">Login</a></p>
-                <p id="signupMessage"></p>
+                <p id="signupMessage" role="status"></p>
             </form>
         </div>
     </div>

@@ -87,6 +87,25 @@ document.addEventListener('DOMContentLoaded', () => {
 
     loadCategories();
 
+    const authDialog = document.getElementById('authModal');
+    authDialog?.addEventListener('click', event => {
+        if (event.target === authDialog) closeAuthModal();
+    });
+    authDialog?.addEventListener('keydown', event => {
+        if (event.key === 'Escape') closeAuthModal();
+        if (event.key !== 'Tab') return;
+        const focusable = [...authDialog.querySelectorAll('button, input, a[href]')].filter(el => el.getClientRects().length);
+        const first = focusable[0];
+        const last = focusable.at(-1);
+        if (event.shiftKey && document.activeElement === first) {
+            event.preventDefault();
+            last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+            event.preventDefault();
+            first.focus();
+        }
+    });
+
     // Back to Top Button Visibility (for index.html)
     window.addEventListener('scroll', () => {
         const backToTop = document.getElementById('backToTop');
@@ -233,12 +252,16 @@ document.addEventListener('click', (e) => {
 });
 
 // Auth modal controls
+let authTrigger;
+
 function openAuthModal(mode = 'login') {
     const modal = document.getElementById('authModal');
     const loginForm = document.getElementById('loginForm');
     const signupForm = document.getElementById('signupForm');
     if (!modal) return;
+    if (modal.style.display !== 'flex') authTrigger = document.activeElement;
     modal.style.display = 'flex';
+    modal.setAttribute('aria-labelledby', mode === 'signup' ? 'signupTitle' : 'loginTitle');
     if (mode === 'signup') {
         if (signupForm) signupForm.style.display = 'block';
         if (loginForm) loginForm.style.display = 'none';
@@ -254,6 +277,8 @@ function closeAuthModal() {
     const modal = document.getElementById('authModal');
     if (!modal) return;
     modal.style.display = 'none';
+    authTrigger?.focus();
+    authTrigger = undefined;
 }
 
 function showSignup() {
@@ -298,14 +323,63 @@ function loadCategories() {
             }
             loadMovies(id, movies.slice(0, 4));
             if (more) more.hidden = movies.length <= 4;
-            const hero = document.getElementById('heroBackdrop');
-            const featured = movies.find(movie => movie.backdrop);
-            if (category === 'latest' && hero && featured) {
-                hero.addEventListener('load', () => { hero.hidden = false; }, { once: true });
-                hero.src = featured.backdrop;
+            const featured = movies.filter(movie => movie.backdrop);
+            if (category === 'latest') initFeaturedMovies(featured.slice(0, 5));
+            const tile = document.querySelector(`[data-category="${category}"]`);
+            if (tile && featured.length) {
+                const image = new Image();
+                image.alt = '';
+                image.loading = 'lazy';
+                image.src = featured[0].backdrop;
+                tile.prepend(image);
             }
         });
     }
+}
+
+function initFeaturedMovies(movies) {
+    const art = document.getElementById('heroArt');
+    if (!art || !movies.length) return;
+    const title = document.getElementById('hero-title');
+    const description = document.getElementById('featuredDescription');
+    const label = document.getElementById('featureLabel');
+    const trailer = document.getElementById('featuredTrailer');
+    const controls = document.getElementById('featuredControls');
+    const counter = document.getElementById('featureCounter');
+    let index = 0;
+
+    const render = () => {
+        const movie = movies[index];
+        title.textContent = movie.title;
+        description.textContent = movie.overview;
+        counter.textContent = `${index + 1} / ${movies.length}`;
+        trailer.onclick = () => playTrailer(movie.id);
+
+        const frame = new Image();
+        frame.alt = '';
+        frame.decoding = 'async';
+        frame.addEventListener('load', () => {
+            if (movies[index] !== movie) return;
+            art.replaceChildren(frame);
+        }, { once: true });
+        frame.addEventListener('error', () => {
+            if (movies[index] === movie) art.replaceChildren();
+        }, { once: true });
+        frame.src = movie.backdrop;
+    };
+
+    document.getElementById('featurePrevious').onclick = () => {
+        index = (index + movies.length - 1) % movies.length;
+        render();
+    };
+    document.getElementById('featureNext').onclick = () => {
+        index = (index + 1) % movies.length;
+        render();
+    };
+    label.hidden = false;
+    trailer.hidden = false;
+    controls.hidden = movies.length < 2;
+    render();
 }
 
 function loadMovies(containerId, movies) {
@@ -1128,10 +1202,15 @@ async function toggleFavorite(el, movieIdentifier) {
 async function playTrailer(movieId) {
     console.log(`Playing trailer for movie ${movieId}`);
     const trailerKey = await fetchMovieTrailer(movieId);
-    if (trailerKey) {
+    if (trailerKey && /^[a-zA-Z0-9_-]{11}$/.test(trailerKey)) {
         const modal = document.getElementById('trailerModal');
         const player = document.getElementById('trailerPlayer');
-        player.innerHTML = `<iframe src="https://www.youtube.com/embed/${trailerKey}?autoplay=1" allowfullscreen></iframe>`;
+        const frame = document.createElement('iframe');
+        frame.src = `https://www.youtube.com/embed/${trailerKey}?autoplay=1`;
+        frame.title = 'Movie trailer';
+        frame.allow = 'autoplay; encrypted-media; picture-in-picture';
+        frame.allowFullscreen = true;
+        player.replaceChildren(frame);
         modal.style.display = 'flex';
     } else {
         showAlert('Trailer not available for this movie.', 'info');
@@ -1280,48 +1359,6 @@ function refreshToHome() {
         showSection('home');
     } else {
         navigateTo('index.html');
-    }
-}
-
-function openAuthModal(type) {
-    console.log(`Opening auth modal for ${type}`);
-    const modal = document.getElementById('authModal');
-    const loginForm = document.getElementById('loginForm');
-    const signupForm = document.getElementById('signupForm');
-    if (modal && loginForm && signupForm) {
-        modal.style.display = 'flex';
-        loginForm.style.display = type === 'login' ? 'block' : 'none';
-        signupForm.style.display = type === 'signup' ? 'block' : 'none';
-    } else {
-        console.error('Auth modal elements not found');
-    }
-}
-
-function closeAuthModal() {
-    console.log("Closing auth modal");
-    const modal = document.getElementById('authModal');
-    if (modal) {
-        modal.style.display = 'none';
-    }
-}
-
-function showSignup() {
-    console.log("Showing signup form");
-    const loginForm = document.getElementById('loginForm');
-    const signupForm = document.getElementById('signupForm');
-    if (loginForm && signupForm) {
-        loginForm.style.display = 'none';
-        signupForm.style.display = 'block';
-    }
-}
-
-function showLogin() {
-    console.log("Showing login form");
-    const loginForm = document.getElementById('loginForm');
-    const signupForm = document.getElementById('signupForm');
-    if (loginForm && signupForm) {
-        loginForm.style.display = 'block';
-        signupForm.style.display = 'none';
     }
 }
 
