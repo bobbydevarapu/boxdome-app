@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Icon } from './Icon.jsx';
 
 function tilt(event) {
   if (event.pointerType !== 'mouse' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -30,8 +31,8 @@ export function Scene({ movies, onTrailer, onDetails }) {
           <p className="scene-summary">{movie?.description || 'Explore films, watch trailers, and build a watchlist for your next movie night.'}</p>
           <div className="actions">
             {movie ? <>
-              <button className="button primary" onClick={() => onTrailer(movie)}>Watch trailer <span aria-hidden="true">↗</span></button>
-              <button className="button quiet" onClick={() => onDetails(movie)}>Movie details</button>
+              <button className="button primary" onClick={() => onTrailer(movie)}><Icon name="play" /> Watch trailer</button>
+              <button className="button quiet" onClick={() => onDetails(movie)}>Movie details <Icon name="arrow" /></button>
             </> : <a className="button primary" href="#browse">Browse movies <span aria-hidden="true">↓</span></a>}
           </div>
         </div>
@@ -51,18 +52,46 @@ export function Scene({ movies, onTrailer, onDetails }) {
       </div>
 
       {movies.length > 1 && <div className="scene-controls wrap" aria-label="Featured movie controls">
-        <button className="icon-button" onClick={() => move(-1)} aria-label="Previous featured movie">‹</button>
+        <button className="icon-button" onClick={() => move(-1)} aria-label="Previous featured movie"><Icon name="back" /></button>
         <div className="scene-progress">
           {movies.map((item, i) => <button key={item.id} onClick={() => setIndex(i)} aria-label={`Feature ${item.title}`} aria-current={i === index ? 'true' : undefined} />)}
         </div>
-        <button className="icon-button" onClick={() => move(1)} aria-label="Next featured movie">›</button>
+        <button className="icon-button" onClick={() => move(1)} aria-label="Next featured movie"><Icon name="next" /></button>
       </div>}
     </section>
   );
 }
 
 export function Shelf({ id, title, movies, message, onSelect }) {
-  const row = React.useRef(null);
+  const row = useRef(null);
+  const [paused, setPaused] = useState(false);
+  const canAdvance = id !== 'film-search-results' && movies?.length > 1;
+
+  useEffect(() => {
+    const rail = row.current;
+    if (!rail || !canAdvance || paused) return;
+
+    const motion = matchMedia('(max-width: 620px) and (prefers-reduced-motion: no-preference)');
+    let timer;
+    const observer = new IntersectionObserver(([entry]) => {
+      clearInterval(timer);
+      if (entry.intersectionRatio < 0.6) return;
+      timer = setInterval(() => {
+        if (!motion.matches || document.hidden || document.querySelector('dialog[open]') ||
+          rail.contains(document.activeElement) || rail.scrollWidth <= rail.clientWidth) return;
+        const atEnd = rail.scrollLeft >= rail.scrollWidth - rail.clientWidth - 2;
+        const next = [...rail.children].find(card => card.offsetLeft > rail.scrollLeft + 4);
+        rail.scrollTo({ left: atEnd ? 0 : (next?.offsetLeft ?? rail.scrollWidth), behavior: 'smooth' });
+      }, 5200);
+    }, { threshold: 0.6 });
+
+    observer.observe(rail);
+    return () => {
+      clearInterval(timer);
+      observer.disconnect();
+    };
+  }, [canAdvance, paused]);
+
   const scroll = (direction) => row.current?.scrollBy({
     left: direction * row.current.clientWidth * 0.83,
     behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
@@ -71,15 +100,19 @@ export function Shelf({ id, title, movies, message, onSelect }) {
     <div className="shelf-head">
       <h2 id={`${id}-title`}>{title}</h2>
       {movies?.length > 1 && <div className="shelf-controls">
-        <button className="icon-button" onClick={() => scroll(-1)} aria-label={`Previous ${title} films`}>‹</button>
-        <button className="icon-button" onClick={() => scroll(1)} aria-label={`Next ${title} films`}>›</button>
+        {canAdvance && <button type="button" className="icon-button rail-autoplay" onClick={() => setPaused(value => !value)} aria-label={`${paused ? 'Resume' : 'Pause'} ${title} auto-scroll`}>
+          <Icon name={paused ? 'play' : 'pause'} />
+        </button>}
+        <button className="icon-button" onClick={() => { setPaused(true); scroll(-1); }} aria-label={`Previous ${title} films`}><Icon name="back" /></button>
+        <button className="icon-button" onClick={() => { setPaused(true); scroll(1); }} aria-label={`Next ${title} films`}><Icon name="next" /></button>
       </div>}
     </div>
-    {movies?.length ? <div className="shelf-row" ref={row} tabIndex={0} role="region" aria-label={`${title} films`}>
+    {movies?.length ? <div className="shelf-row" ref={row} onPointerDown={() => setPaused(true)} onFocusCapture={() => setPaused(true)} tabIndex={0} role="region" aria-label={`${title} films`}>
       {movies.map(movie => <button key={movie.id} className="film-card" onClick={() => onSelect(movie)} aria-label={`Details for ${movie.title}`}>
         <div className="film-poster">
           {movie.poster ? <img src={movie.poster} alt="" loading="lazy" decoding="async" onError={event => { event.currentTarget.hidden = true; }} /> : <span className="art-placeholder">{movie.title}</span>}
           {movie.rating && <span className="film-rating">★ {movie.rating}</span>}
+          <span className="film-open"><Icon name="arrow" /></span>
         </div>
         <strong>{movie.title}</strong>
         {movie.year && <span className="film-year">{movie.year}</span>}

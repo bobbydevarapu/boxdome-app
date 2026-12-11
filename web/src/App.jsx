@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { api, catalog, getMovies, getTrailer } from './api';
 import { Scene, Shelf } from './Scene.jsx';
+import { Icon } from './Icon.jsx';
 import { AuthForm, Dialog, Profile } from './Account.jsx';
 
 function Brand() {
@@ -11,10 +12,10 @@ function Footer() {
   return <footer><div className="wrap footer-inner">
     <Brand />
     <nav aria-label="Footer links">
-      <a href="https://bobbyd.vercel.app/">Portfolio ↗</a>
-      <a href="https://github.com/bobbydevarapu">GitHub ↗</a>
-      <a href="https://www.linkedin.com/in/bobbydevarapu/">LinkedIn ↗</a>
-      <a href="https://www.instagram.com/bobby_devarapu/">Instagram ↗</a>
+      <a href="https://bobbyd.vercel.app/">Portfolio <Icon name="external" /></a>
+      <a href="https://github.com/bobbydevarapu">GitHub <Icon name="external" /></a>
+      <a href="https://www.linkedin.com/in/bobbydevarapu/">LinkedIn <Icon name="external" /></a>
+      <a href="https://www.instagram.com/bobby_devarapu/">Instagram <Icon name="external" /></a>
     </nav>
     <p>Movie data provided by <a href="https://www.themoviedb.org/">TMDB</a>.</p>
   </div></footer>;
@@ -188,8 +189,8 @@ export default function App() {
       <div className="wrap masthead-inner">
         <Brand />
         <nav aria-label="Main navigation">
-          <a href={libraryPage ? '/#browse' : '#browse'}>Browse</a>
-          <a href="/dashboard.html" aria-current={libraryPage ? 'page' : undefined}>My library</a>
+          <a href={libraryPage ? '/#browse' : '#browse'}><Icon name="browse" /> Browse</a>
+          <a href="/dashboard.html" aria-current={libraryPage ? 'page' : undefined}><Icon name="library" /> My library</a>
           {token ? <button className="button quiet" onClick={logout}>Log out</button> :
             <button className="button quiet" onClick={() => showAuth('login')}>Log in</button>}
         </nav>
@@ -208,12 +209,12 @@ export default function App() {
         {modal.movie.poster && <img className="detail-poster" src={modal.movie.poster} alt="" />}
         {modal.movie.description && <p>{modal.movie.description}</p>}
         <div className="actions">
-          <button className="button primary" onClick={() => showTrailer(modal.movie)}>Watch trailer</button>
+          <button className="button primary" onClick={() => showTrailer(modal.movie)}><Icon name="play" /> Watch trailer</button>
           {modal.list ? <button className="button quiet" onClick={() => remove(modal.movie, modal.list)}>Remove from {listNames[modal.list].toLowerCase()}</button> : <>
             <button className="button quiet" onClick={() => save(modal.movie, 'wishlist')}>Add to favorites</button>
             <button className="button quiet" onClick={() => save(modal.movie, 'watchlater')}>Watch later</button>
           </>}
-          <a className="button quiet" href={`https://www.themoviedb.org/movie/${encodeURIComponent(modal.movie.id)}`} target="_blank" rel="noreferrer">View on TMDB ↗</a>
+          <a className="button quiet" href={`https://www.themoviedb.org/movie/${encodeURIComponent(modal.movie.id)}`} target="_blank" rel="noreferrer">View on TMDB <Icon name="external" /></a>
         </div>
       </div>}
     </Dialog>}

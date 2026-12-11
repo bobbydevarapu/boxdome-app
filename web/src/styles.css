@@ -179,3 +179,55 @@ footer { border-top: 1px solid var(--line); background: #100d17; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
   .projection-volume, .film-card:hover, .film-card:hover img, .primary:hover { transform: none; }
 }
+
+.ui-icon { display: block; flex: none; }
+.password-field { display: grid; gap: .26rem; }
+.password-control { position: relative; }
+.password-control input { min-height: 3rem; padding-inline-end: 3.25rem; font-size: 1rem; }
+.password-control input::-ms-reveal { display: none; }
+.password-toggle { display: grid; place-items: center; position: absolute; inset: 2px 2px 2px auto; width: 44px; padding: 0; color: var(--muted); border: 0; border-radius: .35rem; background: transparent; transition: background 180ms, color 180ms; }
+.password-toggle:hover, .password-toggle:focus-visible { background: #2a2240; color: var(--ink); }
+.dialog { background: radial-gradient(ellipse at top right, #2b203d, transparent 64%), var(--panel); box-shadow: 0 25px 80px #07040c; }
+.dialog::backdrop { backdrop-filter: blur(5px); }
+.text-button { text-decoration: none; border-radius: .5rem; }
+.text-button:hover { background: #241b32; }
+
+.masthead nav a, .footer-inner nav a { display: inline-flex; align-items: center; gap: .45rem; min-height: 2.75rem; padding-inline: .7rem; border: 1px solid transparent; border-radius: .65rem; transition: color 180ms, background 180ms, border-color 180ms; }
+.masthead nav a:hover, .masthead nav a[aria-current], .footer-inner nav a:hover { background: #211a30; border-color: #403453; }
+.masthead nav .ui-icon, .footer-inner nav .ui-icon { width: 1rem; height: 1rem; }
+.footer-inner nav a { border-color: var(--line); }
+.footer-inner nav .ui-icon { margin-inline-start: .2rem; color: var(--accent); }
+.shelf + .shelf { border-top: 1px solid #211b2d; margin-top: .7rem; }
+.shelf-row { position: relative; }
+.shelf-controls .rail-autoplay { display: none; }
+.film-card { padding: 0 0 .8rem; overflow: hidden; background: linear-gradient(155deg, #221a30, #110e1a 72%); border-radius: .85rem; }
+.film-poster { border-radius: 0; }
+.film-card strong, .film-year { padding-inline: .75rem; }
+.film-open { position: absolute; inset: auto .6rem .6rem auto; display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; color: var(--ink); background: #120d1ee8; border: 1px solid #a689bc70; transition: background 200ms, color 200ms; }
+.film-card:hover .film-open, .film-card:focus-visible .film-open { background: var(--accent); color: var(--space); }
+
+@media (max-width: 620px) {
+  .masthead nav { gap: .3rem; }
+  .masthead nav a { padding-inline: .35rem; }
+  .masthead nav .ui-icon { display: none; }
+  .shelf-row { grid-auto-columns: minmax(8.6rem, 46%); scroll-snap-type: x mandatory; }
+}
+
+@media (max-width: 620px) and (prefers-reduced-motion: no-preference) {
+  .shelf-controls .rail-autoplay { display: inline-flex; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .shelf-head, .footer-inner, .profile-layout .panel {
+      animation: section-enter linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 95%;
+    }
+  }
+}
+
+@keyframes section-enter {
+  from { opacity: .72; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}

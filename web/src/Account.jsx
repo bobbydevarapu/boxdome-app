@@ -1,5 +1,21 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { api } from './api';
+import { Icon } from './Icon.jsx';
+
+function PasswordField({ label, ...inputProps }) {
+  const [visible, setVisible] = useState(false);
+  const id = React.useId();
+
+  return <div className="password-field">
+    <label htmlFor={id}>{label}</label>
+    <div className="password-control">
+      <input {...inputProps} id={id} type={visible ? 'text' : 'password'} />
+      <button type="button" className="password-toggle" aria-label={`${visible ? 'Hide' : 'Show'} ${label.toLowerCase()}`} aria-controls={id} onClick={() => setVisible(value => !value)}>
+        <Icon name={visible ? 'hidden' : 'eye'} />
+      </button>
+    </div>
+  </div>;
+}
 
 export function Dialog({ title, onClose, children, wide = false }) {
   const dialog = useRef(null);
@@ -14,7 +30,7 @@ export function Dialog({ title, onClose, children, wide = false }) {
   }, []);
   return <dialog ref={dialog} onCancel={event => { event.preventDefault(); onClose(); }} className={wide ? 'dialog wide' : 'dialog'} aria-label={title}>
     <div className="dialog-inner">
-      <div className="dialog-head"><h2>{title}</h2><button type="button" className="icon-button" aria-label="Close dialog" onClick={onClose}>×</button></div>
+      <div className="dialog-head"><h2>{title}</h2><button type="button" className="icon-button" aria-label="Close dialog" onClick={onClose}><Icon name="close" /></button></div>
       {children}
     </div>
   </dialog>;
@@ -45,8 +61,8 @@ export function AuthForm({ mode, setMode, onSession }) {
   return <form className="stack" onSubmit={submit}>
     <label>Username<input name="username" required autoComplete="username" autoFocus /></label>
     {signup && <label>Email<input type="email" name="email" autoComplete="email" required /></label>}
-    <label>Password<input type="password" name="password" autoComplete={signup ? 'new-password' : 'current-password'} required minLength={signup ? 6 : undefined} /></label>
-    {signup && <label>Confirm password<input type="password" name="confirmPassword" autoComplete="new-password" required /></label>}
+    <PasswordField label="Password" name="password" autoComplete={signup ? 'new-password' : 'current-password'} required minLength={signup ? 6 : undefined} />
+    {signup && <PasswordField label="Confirm password" name="confirmPassword" autoComplete="new-password" required />}
     {message && <p role="alert" className="form-error">{message}</p>}
     <button className="button primary" disabled={busy}>{busy ? 'Please wait…' : signup ? 'Create account' : 'Log in'}</button>
     <button className="text-button" type="button" disabled={busy} onClick={() => setMode(signup ? 'login' : 'signup')}>{signup ? 'Already have an account? Log in' : 'New to BoxDome? Create an account'}</button>
@@ -56,6 +72,7 @@ export function AuthForm({ mode, setMode, onSession }) {
 export function Profile({ token, user, onProfile }) {
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
+  const [passwordVersion, setPasswordVersion] = useState(0);
   async function update(path, body) {
     setBusy(true);
     setMessage('');
@@ -71,7 +88,7 @@ export function Profile({ token, user, onProfile }) {
     event.preventDefault();
     const form = event.currentTarget;
     const saved = await update(path, Object.fromEntries(new FormData(form)));
-    if (saved && path === 'change-password') form.reset();
+    if (saved && path === 'change-password') setPasswordVersion(version => version + 1);
   }
   if (!user) return <p role="status">Profile unavailable. Please try again shortly.</p>;
   return <div className="profile-layout">
@@ -89,10 +106,10 @@ export function Profile({ token, user, onProfile }) {
       <label>Email<input type="email" name="email" autoComplete="email" defaultValue={user.email} required /></label>
       <button className="button primary" disabled={busy}>Save changes</button>
     </form>
-    <form className="stack panel" onSubmit={event => submit(event, 'change-password')}>
+    <form key={passwordVersion} className="stack panel" onSubmit={event => submit(event, 'change-password')}>
       <h2>Change password</h2>
-      <label>Current password<input name="currentPassword" type="password" autoComplete="current-password" required /></label>
-      <label>New password<input name="newPassword" type="password" minLength={6} autoComplete="new-password" required /></label>
+      <PasswordField label="Current password" name="currentPassword" autoComplete="current-password" required />
+      <PasswordField label="New password" name="newPassword" minLength={6} autoComplete="new-password" required />
       <button className="button quiet" disabled={busy}>Update password</button>
     </form>
     <p role="status">{message}</p>
