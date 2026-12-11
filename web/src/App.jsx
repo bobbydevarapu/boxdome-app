@@ -1,11 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { api, catalog, getMovies, getTrailer } from './api';
+import { Aperture, Bookmark, Clapperboard, House, Info, LogIn, LogOut } from 'lucide-react';
+import Landing, { Loading } from './Landing.jsx';
 import { Scene, Shelf } from './Scene.jsx';
 import { Icon } from './Icon.jsx';
 import { AuthForm, Dialog, Profile } from './Account.jsx';
 
 function Brand() {
-  return <a href="/" className="brand" aria-label="BoxDome home"><img src="/boxdome.svg" alt="" width="44" height="44" /><span>BoxDome</span></a>;
+  return <a href="/" className="brand" aria-label="BoxDome home"><span className="brand-emblem"><Aperture aria-hidden="true" /></span><span>BoxDome</span></a>;
 }
 
 function Footer() {
@@ -30,7 +32,7 @@ function Trailer({ movie }) {
     });
     return () => request.abort();
   }, [movie.id]);
-  if (result.loading) return <p role="status">Finding a trailer…</p>;
+  if (result.loading) return <Loading>Finding a trailer…</Loading>;
   if (!result.key) return <p role="status">{result.error || 'No trailer is available for this film.'}</p>;
   return <iframe className="trailer" title={`${movie.title} trailer`} src={`https://www.youtube-nocookie.com/embed/${result.key}?autoplay=1`} allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen />;
 }
@@ -74,6 +76,7 @@ function Discovery({ onDetails, onTrailer }) {
   }
 
   return <>
+    {!sections.now && <Loading>Loading featured films…</Loading>}
     <Scene movies={sections.now?.movies?.filter(movie => movie.backdrop && movie.poster).slice(0, 5) || []} onTrailer={onTrailer} onDetails={onDetails} />
     <div className="wrap discovery" id="browse">
       <div className="discover-bar">
@@ -115,7 +118,7 @@ function Library({ token, user, setUser, onAuth, onDetails, refresh }) {
   }, [token, tab, refresh]);
 
   return <section className="wrap library">
-    <h1>Your library</h1>
+    <div className="library-heading"><h1>{user?.username ? `${user.username}’s library` : 'Your library'}</h1><p>Manage your favorite films, watch-later list, and profile.</p></div>
     {!token ? <div className="panel empty-state"><p>Log in to access your saved films and profile.</p><button className="button primary" onClick={() => onAuth('login')}>Log in</button></div> : <>
       <nav className="categories library-tabs" aria-label="Library views">
         {Object.entries({ ...listNames, profile: 'Profile' }).map(([key, label]) =>
@@ -133,12 +136,30 @@ export default function App() {
   const [modal, setModal] = useState(null);
   const [status, setStatus] = useState('');
   const [refresh, setRefresh] = useState(0);
-  const libraryPage = ['/dashboard.html', '/library'].includes(window.location.pathname);
+  const path = window.location.pathname;
+  const libraryPage = ['/dashboard.html', '/library'].includes(path);
+  const [docked, setDocked] = useState(false);
+
+  useEffect(() => {
+    document.title = token
+      ? (libraryPage ? 'My Library | BoxDome' : 'Discover Movies | BoxDome')
+      : 'BoxDome | Movie Trailers & Watchlists';
+    if (!token && (libraryPage || path === '/home')) window.location.replace('/');
+    else if (token && (path === '/' || path === '/index.html')) window.location.replace('/home');
+  }, [token, libraryPage, path]);
+
+  useEffect(() => {
+    const update = () => setDocked(window.scrollY > 150);
+    update();
+    window.addEventListener('scroll', update, { passive: true });
+    return () => window.removeEventListener('scroll', update);
+  }, []);
 
   const logout = () => {
     localStorage.removeItem('token');
     setToken('');
     setUser(null);
+    window.location.replace('/');
   };
 
   useEffect(() => {
@@ -181,23 +202,28 @@ export default function App() {
     setToken(value);
     setModal(null);
     if (modal.pending) save(modal.pending.movie, modal.pending.list, value);
-    else if (!libraryPage) window.location.assign('/dashboard.html');
+    else window.location.replace('/home');
   }
 
   return <>
-    <header className="masthead">
-      <div className="wrap masthead-inner">
-        <Brand />
-        <nav aria-label="Main navigation">
-          <a href={libraryPage ? '/#browse' : '#browse'}><Icon name="browse" /> Browse</a>
-          <a href="/dashboard.html" aria-current={libraryPage ? 'page' : undefined}><Icon name="library" /> My library</a>
-          {token ? <button className="button quiet" onClick={logout}>Log out</button> :
-            <button className="button quiet" onClick={() => showAuth('login')}>Log in</button>}
-        </nav>
-      </div>
+    <header className="cinema-header">
+      <div className="wrap"><Brand /></div>
+      <nav className={`cinema-nav${docked ? ' is-docked' : ''}`} aria-label="Main navigation">
+        <a href={token ? '/home' : '/'} className="cinema-nav-item" aria-current={!libraryPage ? 'page' : undefined}><House aria-hidden="true" /><span>Home</span></a>
+        {token ? <>
+          <a href="/home#browse" className="cinema-nav-item"><Clapperboard aria-hidden="true" /><span>Browse</span></a>
+          <a href="/library" className="cinema-nav-item" aria-current={libraryPage ? 'page' : undefined}><Bookmark aria-hidden="true" /><span>Library</span></a>
+          <button type="button" className="cinema-nav-item" onClick={logout}><LogOut aria-hidden="true" /><span>Log out</span></button>
+        </> : <>
+          <a href="#preview" className="cinema-nav-item"><Clapperboard aria-hidden="true" /><span>Preview</span></a>
+          <a href="#about" className="cinema-nav-item"><Info aria-hidden="true" /><span>About</span></a>
+          <button type="button" className="cinema-nav-item" onClick={() => showAuth('login')}><LogIn aria-hidden="true" /><span>Log in</span></button>
+        </>}
+      </nav>
     </header>
     <main>
-      {libraryPage ? <Library token={token} user={user} setUser={setUser} onAuth={showAuth} onDetails={showDetails} refresh={refresh} /> :
+      {!token ? <Landing onAuth={showAuth} Trailer={Trailer} /> : libraryPage ?
+        <Library token={token} user={user} setUser={setUser} onAuth={showAuth} onDetails={showDetails} refresh={refresh} /> :
         <Discovery onDetails={showDetails} onTrailer={showTrailer} />}
     </main>
     <Footer />

@@ -1,7 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80">
-  <rect width="80" height="80" rx="18" fill="#151024"/>
-  <path d="M13 32 40 15 67 32 40 49Z" fill="#d6b3ff"/>
-  <path d="m13 40 27 17 27-17v8L40 65 13 48z" fill="#9b67e8"/>
-  <path d="m13 53 27 17 27-17v5L40 75 13 58z" fill="#6754a4"/>
-  <path d="m40 24 12 8-12 8-12-8z" fill="#211235"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#ffd49b" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+  <!-- Aperture icon from Lucide, ISC license. -->
+  <circle cx="12" cy="12" r="10"/>
+  <path d="m14.31 8 5.74 9.94M9.69 8h11.48M7.38 12l5.74-9.94M9.69 16 3.95 6.06M14.31 16H2.83M16.62 12l-5.74 9.94"/>
 </svg>
