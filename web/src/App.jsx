@@ -1,0 +1,221 @@
+import React, { useEffect, useState } from 'react';
+import { api, catalog, getMovies, getTrailer } from './api';
+import { Scene, Shelf } from './Scene.jsx';
+import { AuthForm, Dialog, Profile } from './Account.jsx';
+
+function Brand() {
+  return <a href="/" className="brand" aria-label="BoxDome home"><img src="/boxdome.svg" alt="" width="44" height="44" /><span>BoxDome</span></a>;
+}
+
+function Footer() {
+  return <footer><div className="wrap footer-inner">
+    <Brand />
+    <nav aria-label="Footer links">
+      <a href="https://bobbyd.vercel.app/">Portfolio ↗</a>
+      <a href="https://github.com/bobbydevarapu">GitHub ↗</a>
+      <a href="https://www.linkedin.com/in/bobbydevarapu/">LinkedIn ↗</a>
+      <a href="https://www.instagram.com/bobby_devarapu/">Instagram ↗</a>
+    </nav>
+    <p>Movie data provided by <a href="https://www.themoviedb.org/">TMDB</a>.</p>
+  </div></footer>;
+}
+
+function Trailer({ movie }) {
+  const [result, setResult] = useState({ loading: true });
+  useEffect(() => {
+    const request = new AbortController();
+    getTrailer(movie.id, request.signal).then(key => setResult({ key })).catch(error => {
+      if (error.name !== 'AbortError') setResult({ error: error.message });
+    });
+    return () => request.abort();
+  }, [movie.id]);
+  if (result.loading) return <p role="status">Finding a trailer…</p>;
+  if (!result.key) return <p role="status">{result.error || 'No trailer is available for this film.'}</p>;
+  return <iframe className="trailer" title={`${movie.title} trailer`} src={`https://www.youtube-nocookie.com/embed/${result.key}?autoplay=1`} allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen />;
+}
+
+function Discovery({ onDetails, onTrailer }) {
+  const [sections, setSections] = useState({});
+  const [refresh, setRefresh] = useState(0);
+  const [query, setQuery] = useState('');
+  const [search, setSearch] = useState('');
+  const [results, setResults] = useState({});
+
+  useEffect(() => {
+    const request = new AbortController();
+    for (const [id, , path, params] of catalog) {
+      getMovies(path, params, request.signal).then(movies => {
+        setSections(current => ({ ...current, [id]: { movies } }));
+      }).catch(error => {
+        if (error.name !== 'AbortError') setSections(current => ({ ...current, [id]: { error: error.message } }));
+      });
+    }
+    return () => request.abort();
+  }, [refresh]);
+
+  useEffect(() => {
+    if (!search) return;
+    const request = new AbortController();
+    getMovies('/search/movie', { query: search }, request.signal).then(movies => setResults({ movies })).catch(error => {
+      if (error.name !== 'AbortError') setResults({ error: error.message });
+    });
+    return () => request.abort();
+  }, [search]);
+
+  function submitSearch(event) {
+    event.preventDefault();
+    const value = query.trim();
+    if (value !== search) {
+      setResults({});
+      setSearch(value);
+    }
+    requestAnimationFrame(() => document.getElementById('film-search-results')?.scrollIntoView({ block: 'start' }));
+  }
+
+  return <>
+    <Scene movies={sections.now?.movies?.filter(movie => movie.backdrop && movie.poster).slice(0, 5) || []} onTrailer={onTrailer} onDetails={onDetails} />
+    <div className="wrap discovery" id="browse">
+      <div className="discover-bar">
+        <form className="search" onSubmit={submitSearch} role="search">
+          <label htmlFor="movie-search" className="visually-hidden">Movie title</label>
+          <input id="movie-search" type="search" value={query} placeholder="Search for a movie" onChange={event => {
+            setQuery(event.target.value);
+            if (!event.target.value.trim()) setSearch('');
+          }} />
+          <button className="button primary">Search</button>
+        </form>
+        <nav className="categories" aria-label="Movie categories">
+          {catalog.map(([id, title]) => <a key={id} href={`#${id}`}>{title}</a>)}
+        </nav>
+      </div>
+      {search && <Shelf id="film-search-results" title={`Results for “${search}”`} movies={results.movies} message={results.error || (results.movies ? 'No movies matched this title.' : 'Searching…')} onSelect={onDetails} />}
+      {Object.values(sections).some(section => section.error) && <button className="button quiet" onClick={() => { setSections({}); setRefresh(count => count + 1); }}>Retry movie catalog</button>}
+      {catalog.map(([id, title]) => <Shelf key={id} id={id} title={title} movies={sections[id]?.movies} message={sections[id]?.error || (sections[id]?.movies ? 'No movies available.' : 'Loading movies…')} onSelect={onDetails} />)}
+    </div>
+  </>;
+}
+
+const listNames = { wishlist: 'Favorites', watchlater: 'Watch later' };
+
+function Library({ token, user, setUser, onAuth, onDetails, refresh }) {
+  const [tab, setTab] = useState('wishlist');
+  const [list, setList] = useState({});
+  useEffect(() => {
+    if (!token || tab === 'profile') return;
+    const request = new AbortController();
+    setList({});
+    api(tab, { token, signal: request.signal }).then(data => {
+      const items = data[tab === 'wishlist' ? 'wishlist' : 'watchLater'] || [];
+      setList({ movies: items.map(item => ({ id: item.movieId, title: item.movieTitle, poster: item.movieImg })) });
+    }).catch(error => {
+      if (error.name !== 'AbortError') setList({ error: error.message });
+    });
+    return () => request.abort();
+  }, [token, tab, refresh]);
+
+  return <section className="wrap library">
+    <h1>Your library</h1>
+    {!token ? <div className="panel empty-state"><p>Log in to access your saved films and profile.</p><button className="button primary" onClick={() => onAuth('login')}>Log in</button></div> : <>
+      <nav className="categories library-tabs" aria-label="Library views">
+        {Object.entries({ ...listNames, profile: 'Profile' }).map(([key, label]) =>
+          <button key={key} aria-pressed={tab === key} onClick={() => setTab(key)}>{label}</button>)}
+      </nav>
+      {tab === 'profile' ? <Profile token={token} user={user} onProfile={setUser} /> :
+        <Shelf id={tab} title={listNames[tab]} movies={list.movies} message={list.error || (list.movies ? 'This list is empty.' : 'Loading your films…')} onSelect={movie => onDetails(movie, tab)} />}
+    </>}
+  </section>;
+}
+
+export default function App() {
+  const [token, setToken] = useState(() => localStorage.getItem('token') || '');
+  const [user, setUser] = useState(null);
+  const [modal, setModal] = useState(null);
+  const [status, setStatus] = useState('');
+  const [refresh, setRefresh] = useState(0);
+  const libraryPage = ['/dashboard.html', '/library'].includes(window.location.pathname);
+
+  const logout = () => {
+    localStorage.removeItem('token');
+    setToken('');
+    setUser(null);
+  };
+
+  useEffect(() => {
+    if (!token) return;
+    const request = new AbortController();
+    api('user', { token, signal: request.signal }).then(setUser).catch(error => {
+      if (error.status === 401) logout();
+      else if (error.name !== 'AbortError') setStatus(error.message);
+    });
+    return () => request.abort();
+  }, [token]);
+
+  const showAuth = (mode, pending) => setModal({ type: 'auth', mode, pending });
+  const showDetails = (movie, list) => setModal({ type: 'details', movie, list });
+  const showTrailer = (movie) => setModal({ type: 'trailer', movie });
+
+  async function save(movie, list, session = token) {
+    if (!session) { showAuth('login', { movie, list }); return; }
+    try {
+      await api(list, {
+        token: session, method: 'POST',
+        body: { movieId: String(movie.id), movieTitle: movie.title, movieImg: movie.poster || '/boxdome.svg' },
+      });
+      setStatus(`Added ${movie.title} to ${listNames[list].toLowerCase()}.`);
+      setRefresh(value => value + 1);
+    } catch (error) { setStatus(error.message); }
+  }
+
+  async function remove(movie, list) {
+    try {
+      await api(list, { token, method: 'DELETE', body: { movieId: String(movie.id) } });
+      setModal(null);
+      setStatus(`Removed ${movie.title}.`);
+      setRefresh(value => value + 1);
+    } catch (error) { setStatus(error.message); }
+  }
+
+  function sessionStarted(value) {
+    localStorage.setItem('token', value);
+    setToken(value);
+    setModal(null);
+    if (modal.pending) save(modal.pending.movie, modal.pending.list, value);
+    else if (!libraryPage) window.location.assign('/dashboard.html');
+  }
+
+  return <>
+    <header className="masthead">
+      <div className="wrap masthead-inner">
+        <Brand />
+        <nav aria-label="Main navigation">
+          <a href={libraryPage ? '/#browse' : '#browse'}>Browse</a>
+          <a href="/dashboard.html" aria-current={libraryPage ? 'page' : undefined}>My library</a>
+          {token ? <button className="button quiet" onClick={logout}>Log out</button> :
+            <button className="button quiet" onClick={() => showAuth('login')}>Log in</button>}
+        </nav>
+      </div>
+    </header>
+    <main>
+      {libraryPage ? <Library token={token} user={user} setUser={setUser} onAuth={showAuth} onDetails={showDetails} refresh={refresh} /> :
+        <Discovery onDetails={showDetails} onTrailer={showTrailer} />}
+    </main>
+    <Footer />
+    {status && <aside className="notice"><p role="status">{status}</p><button type="button" className="icon-button" onClick={() => setStatus('')} aria-label="Dismiss message">×</button></aside>}
+    {modal && <Dialog title={modal.type === 'auth' ? (modal.mode === 'login' ? 'Log in' : 'Create your account') : modal.movie.title} onClose={() => setModal(null)} wide={modal.type === 'trailer'}>
+      {modal.type === 'auth' && <AuthForm key={modal.mode} mode={modal.mode} setMode={mode => showAuth(mode, modal.pending)} onSession={sessionStarted} />}
+      {modal.type === 'trailer' && <Trailer key={modal.movie.id} movie={modal.movie} />}
+      {modal.type === 'details' && <div className="stack">
+        {modal.movie.poster && <img className="detail-poster" src={modal.movie.poster} alt="" />}
+        {modal.movie.description && <p>{modal.movie.description}</p>}
+        <div className="actions">
+          <button className="button primary" onClick={() => showTrailer(modal.movie)}>Watch trailer</button>
+          {modal.list ? <button className="button quiet" onClick={() => remove(modal.movie, modal.list)}>Remove from {listNames[modal.list].toLowerCase()}</button> : <>
+            <button className="button quiet" onClick={() => save(modal.movie, 'wishlist')}>Add to favorites</button>
+            <button className="button quiet" onClick={() => save(modal.movie, 'watchlater')}>Watch later</button>
+          </>}
+          <a className="button quiet" href={`https://www.themoviedb.org/movie/${encodeURIComponent(modal.movie.id)}`} target="_blank" rel="noreferrer">View on TMDB ↗</a>
+        </div>
+      </div>}
+    </Dialog>}
+  </>;
+}

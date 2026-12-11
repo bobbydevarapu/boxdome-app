@@ -1,6 +1,6 @@
 # BoxDome App
 
-A lightweight movie management web app (Express + MongoDB) that provides user authentication, watchlist and watch-later features, profile upload, and a dashboard UI.
+A movie discovery app with a React and Vite frontend, an Express API, and MongoDB for accounts and watchlists.
 
 Live demo (Render): https://boxdome-app.onrender.com
 
@@ -9,14 +9,13 @@ Live demo (Render): https://boxdome-app.onrender.com
 - User signup & login (JWT)
 - Profile picture upload
 - Wishlist and Watch Later lists per user
-- Simple contact form
-- Static frontend served from `Frontend/`
+- TMDB movie discovery, trailers, and a 3D featured-film carousel
 
 ## Quick start
 
 Prerequisites:
 
-- Node.js (v16+ recommended)
+- Node.js 22.12+
 - A MongoDB connection (Atlas or self-hosted)
 
 1. Install dependencies
@@ -29,9 +28,9 @@ npm install
 
 ```env
 PORT=5000
-MONGO_URI=your_mongodb_connection_string
+MONGODB_URI=your_mongodb_connection_string
 JWT_SECRET=your_jwt_secret
-TMDB_API_KEY=your_tmdb_api_key
+VITE_TMDB_API_KEY=your_tmdb_api_key
 # Optional: mail provider settings if you use contact/email features
 # MAILGUN_API_KEY=
 # MAILGUN_DOMAIN=
@@ -44,6 +43,8 @@ Development (auto-restart):
 
 ```bash
 npm run dev
+# In another terminal
+npm run dev:client
 ```
 
 Production:
@@ -54,8 +55,8 @@ npm start
 
 4. Open the app
 
-- Frontend: http://localhost:5000/
-- Dashboard: http://localhost:5000/dashboard.html
+- Vite development frontend: http://localhost:5173/
+- Production build served by Express: http://localhost:5000/
 
 ## Uploads
 
@@ -72,7 +73,9 @@ If you deploy to Render (or similar), be sure to set the environment variables l
 ## Notes
 
 - The backend uses `server.js` as the entry point. The `package.json` scripts included are:
-  - `start`: `node server.js`
+  - `start`: build the React frontend and start Express
+  - `build`: build the frontend into `dist/`
+  - `dev:client`: start Vite with same-origin API and uploads proxies
   - `dev`: `nodemon server.js`
 - If you change dependencies, run `npm install` and commit the updated `package-lock.json`.
 

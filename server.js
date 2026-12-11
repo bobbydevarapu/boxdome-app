@@ -61,7 +61,11 @@ app.use(cors({
   credentials: true,
   optionsSuccessStatus: 200
 }));
-app.use(express.static(path.join(__dirname, 'Frontend')));
+const buildDir = path.join(__dirname, 'dist');
+const legacyDir = path.join(__dirname, 'Frontend');
+const hasReactBuild = require('node:fs').existsSync(path.join(buildDir, 'index.html'));
+const frontendDir = hasReactBuild ? buildDir : legacyDir;
+app.use(express.static(frontendDir));
 
 // Serve uploads directory
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
@@ -379,14 +383,16 @@ app.post('/api/contact', checkMongoConnection, async (req, res) => {
   }
 });
 
-app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'Frontend', 'index.html')));
-app.get('/dashboard.html', (req, res) => res.sendFile(path.join(__dirname, 'Frontend', 'dashboard.html')));
+app.get(['/dashboard.html', '/index.html', '/'], (req, res) => {
+  const page = !hasReactBuild && req.path === '/dashboard.html' ? 'dashboard.html' : 'index.html';
+  res.sendFile(path.join(frontendDir, page));
+});
+app.use('/api', (req, res) => res.status(404).json({ message: 'API route not found' }));
 app.get('*', (req, res) => {
-  if (req.accepts('html')) {
-    res.sendFile(path.join(__dirname, 'Frontend', 'index.html'));
-  } else {
-    res.status(404).json({ message: 'Not found' });
+  if (req.accepts('html') && !path.extname(req.path)) {
+    return res.sendFile(path.join(frontendDir, 'index.html'));
   }
+  res.sendStatus(404);
 });
 
 app.use((err, req, res, next) => {
