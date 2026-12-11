@@ -673,3 +673,8 @@ footer { background: #130f0f; }
   .cinema-nav .cinema-nav-item[aria-current] svg { box-sizing: content-box; padding: .36rem; border-radius: 50%; color: #201417; background: #fff1e9; }
   footer .footer-inner { padding-bottom: calc(5rem + env(safe-area-inset-bottom)); }
 }
+
+@media (min-width: 960px) {
+  .cinema-nav:not(.is-docked) { --step: clamp(6.35rem, 10vw - 3.25rem, 8.25rem); }
+  .cinema-nav:not(.is-docked) .cinema-nav-item { gap: .6rem; font-size: .84rem; }
+}
