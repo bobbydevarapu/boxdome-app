@@ -7,7 +7,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="styles.css">
-    <link rel="stylesheet" href="cinema.css">
+    <link rel="stylesheet" href="cinema.css?v=scene">
     <link rel="icon" type="image/png" href="favicon.png">
 </head>
 <body class="cinema cinema-home">
@@ -28,22 +28,23 @@
     </header>
 
     <main>
-        <section class="cinema-hero" aria-labelledby="hero-title">
+        <section class="cinema-hero" aria-label="Featured movies">
             <div class="cinema-art" id="heroArt" aria-hidden="true"></div>
             <div class="cinema-hero-content">
-                <p class="cinema-feature-label" id="featureLabel" hidden>Now playing</p>
+                <p class="cinema-feature-label" id="featureLabel" hidden>Featured · Now playing</p>
                 <div class="cinema-feature-copy" aria-live="polite" aria-atomic="true">
                     <h1 id="hero-title">Movie night starts here</h1>
+                    <p id="featuredMeta" class="cinema-feature-meta" hidden></p>
                     <p id="featuredDescription">Explore movies, find trailers, and build your watchlist.</p>
                 </div>
                 <div class="cinema-feature-actions">
-                    <button id="featuredTrailer" class="cinema-primary" type="button" hidden>▶ Watch trailer</button>
+                    <button id="featuredTrailer" class="cinema-primary" type="button" hidden><span class="cinema-play-icon" aria-hidden="true"></span>Watch trailer</button>
                     <a href="#latest">Browse movies <span aria-hidden="true">↓</span></a>
                 </div>
             </div>
             <div class="cinema-feature-controls" id="featuredControls" hidden>
                 <button type="button" id="featurePrevious" aria-label="Previous featured movie">‹</button>
-                <span id="featureCounter" aria-hidden="true"></span>
+                <div class="cinema-feature-dots" id="featureDots" role="group" aria-label="Choose a featured movie"></div>
                 <button type="button" id="featureNext" aria-label="Next featured movie">›</button>
             </div>
         </section>
@@ -64,29 +65,52 @@
             <div id="searchResults" class="movie-list"></div>
         </section>
         <div class="movies">
-        <section class="movie-section" id="latest">
-            <h2>Now playing</h2>
-            <div id="latestMovies" class="movie-list"></div>
-            <button class="more-btn" onclick="showMoreMovies('latest')">See more</button>
-        </section>
-        <section class="movie-section" id="hollywood">
-            <h2>Hollywood</h2>
-            <div id="hollywoodMovies" class="movie-list"></div>
-            <button class="more-btn" onclick="showMoreMovies('hollywood')">See more</button>
-        </section>
-        <section class="movie-section" id="bollywood">
-            <h2>Bollywood</h2>
-            <div id="bollywoodMovies" class="movie-list"></div>
-            <button class="more-btn" onclick="showMoreMovies('bollywood')">See more</button>
-        </section>
-        <section class="movie-section" id="tollywood">
-            <h2>Tollywood</h2>
-            <div id="tollywoodMovies" class="movie-list"></div>
-            <button class="more-btn" onclick="showMoreMovies('tollywood')">See more</button>
-        </section>
+            <section class="movie-section" id="latest" aria-labelledby="latestHeading">
+                <div class="shelf-heading">
+                    <h2 id="latestHeading">Now playing</h2>
+                    <div class="shelf-controls" hidden>
+                        <button type="button" data-shelf-step="-1" aria-controls="latestMovies" aria-label="Previous now playing movies">‹</button>
+                        <button type="button" data-shelf-step="1" aria-controls="latestMovies" aria-label="Next now playing movies">›</button>
+                    </div>
+                </div>
+                <div id="latestMovies" class="movie-list movie-shelf" tabindex="0" role="region" aria-labelledby="latestHeading"></div>
+                <button type="button" class="more-btn" aria-expanded="false" aria-controls="latestMovies" onclick="showMoreMovies('latest')" hidden>See all</button>
+            </section>
+            <section class="movie-section" id="hollywood" aria-labelledby="hollywoodHeading">
+                <div class="shelf-heading">
+                    <h2 id="hollywoodHeading">Hollywood</h2>
+                    <div class="shelf-controls" hidden>
+                        <button type="button" data-shelf-step="-1" aria-controls="hollywoodMovies" aria-label="Previous hollywood movies">‹</button>
+                        <button type="button" data-shelf-step="1" aria-controls="hollywoodMovies" aria-label="Next hollywood movies">›</button>
+                    </div>
+                </div>
+                <div id="hollywoodMovies" class="movie-list movie-shelf" tabindex="0" role="region" aria-labelledby="hollywoodHeading"></div>
+                <button type="button" class="more-btn" aria-expanded="false" aria-controls="hollywoodMovies" onclick="showMoreMovies('hollywood')" hidden>See all</button>
+            </section>
+            <section class="movie-section" id="bollywood" aria-labelledby="bollywoodHeading">
+                <div class="shelf-heading">
+                    <h2 id="bollywoodHeading">Bollywood</h2>
+                    <div class="shelf-controls" hidden>
+                        <button type="button" data-shelf-step="-1" aria-controls="bollywoodMovies" aria-label="Previous bollywood movies">‹</button>
+                        <button type="button" data-shelf-step="1" aria-controls="bollywoodMovies" aria-label="Next bollywood movies">›</button>
+                    </div>
+                </div>
+                <div id="bollywoodMovies" class="movie-list movie-shelf" tabindex="0" role="region" aria-labelledby="bollywoodHeading"></div>
+                <button type="button" class="more-btn" aria-expanded="false" aria-controls="bollywoodMovies" onclick="showMoreMovies('bollywood')" hidden>See all</button>
+            </section>
+            <section class="movie-section" id="tollywood" aria-labelledby="tollywoodHeading">
+                <div class="shelf-heading">
+                    <h2 id="tollywoodHeading">Tollywood</h2>
+                    <div class="shelf-controls" hidden>
+                        <button type="button" data-shelf-step="-1" aria-controls="tollywoodMovies" aria-label="Previous tollywood movies">‹</button>
+                        <button type="button" data-shelf-step="1" aria-controls="tollywoodMovies" aria-label="Next tollywood movies">›</button>
+                    </div>
+                </div>
+                <div id="tollywoodMovies" class="movie-list movie-shelf" tabindex="0" role="region" aria-labelledby="tollywoodHeading"></div>
+                <button type="button" class="more-btn" aria-expanded="false" aria-controls="tollywoodMovies" onclick="showMoreMovies('tollywood')" hidden>See all</button>
+            </section>
         </div>
 
-    <!-- About Section -->
         <section id="about" class="content cinema-about">
             <h2>About BoxDome</h2>
             <p>BoxDome is a movie discovery and watchlist app by <a href="https://github.com/bobbydevarapu">Bobby Devarapu</a>.</p>
@@ -149,6 +173,6 @@
         </div>
     </div>
 
-    <script src="script.js"></script>
+    <script src="script.js?v=scene"></script>
 </body>
 </html>

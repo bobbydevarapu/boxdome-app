@@ -13,6 +13,7 @@ const PLACEHOLDER_IMAGE = 'data:image/svg+xml;utf8,' + encodeURIComponent(
 );
 
 let movieData = {};
+const SHELF_PREVIEW_COUNT = 10;
 
 // Fetch movies from TMDB with category
 async function fetchMovies(category) {
@@ -315,8 +316,12 @@ function loadCategories() {
                 showMovieStatus(container, movies ? 'No movies available right now.' : 'Movies are unavailable. Please try again later.');
                 return;
             }
-            loadMovies(id, movies.slice(0, 4));
-            if (more) more.hidden = movies.length <= 4;
+            const previewCount = more ? SHELF_PREVIEW_COUNT : 4;
+            loadMovies(id, movies.slice(0, previewCount));
+            if (more) {
+                more.hidden = movies.length <= previewCount;
+                initShelfControls(container, more.closest('.movie-section').querySelector('.shelf-controls'));
+            }
             const featured = movies.filter(movie => movie.backdrop);
             if (category === 'latest') initFeaturedMovies(featured.slice(0, 5));
             const tile = document.querySelector(`[data-category="${category}"]`);
@@ -331,49 +336,87 @@ function loadCategories() {
     }
 }
 
+function initShelfControls(shelf, controls) {
+    const buttons = [...controls.querySelectorAll('button')];
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const update = () => {
+        const end = shelf.scrollWidth - shelf.clientWidth;
+        controls.hidden = shelf.classList.contains('expanded') || end <= 2;
+        buttons[0].disabled = shelf.scrollLeft <= 2;
+        buttons[1].disabled = shelf.scrollLeft >= end - 2;
+    };
+
+    shelf.addEventListener('scroll', update, { passive: true });
+    if ('ResizeObserver' in window) new ResizeObserver(update).observe(shelf);
+    for (const button of buttons) {
+        button.addEventListener('click', () => shelf.scrollBy({
+            left: shelf.clientWidth * Number(button.dataset.shelfStep) * 0.86,
+            behavior: reducedMotion.matches ? 'instant' : 'smooth'
+        }));
+    }
+    shelf.addEventListener('shelf-layout', update);
+    update();
+}
+
 function initFeaturedMovies(movies) {
     const art = document.getElementById('heroArt');
     if (!art || !movies.length) return;
     const title = document.getElementById('hero-title');
     const description = document.getElementById('featuredDescription');
+    const meta = document.getElementById('featuredMeta');
     const label = document.getElementById('featureLabel');
     const trailer = document.getElementById('featuredTrailer');
     const controls = document.getElementById('featuredControls');
-    const counter = document.getElementById('featureCounter');
-    let index = 0;
+    const indicators = document.getElementById('featureDots');
+    let selected = 0;
+    let request = 0;
 
-    const render = () => {
-        const movie = movies[index];
-        title.textContent = movie.title;
-        description.textContent = movie.overview;
-        counter.textContent = `${index + 1} / ${movies.length}`;
-        trailer.onclick = () => playTrailer(movie.id);
+    const dots = movies.map((movie, index) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.setAttribute('aria-label', `Feature ${movie.title}`);
+        button.addEventListener('click', () => select(index));
+        return button;
+    });
+    indicators.replaceChildren(...dots);
 
+    function select(index) {
+        selected = (index + movies.length) % movies.length;
+        const movie = movies[selected];
+        const sequence = ++request;
         const frame = new Image();
         frame.alt = '';
         frame.decoding = 'async';
-        frame.addEventListener('load', () => {
-            if (movies[index] !== movie) return;
-            art.replaceChildren(frame);
-        }, { once: true });
-        frame.addEventListener('error', () => {
-            if (movies[index] === movie) art.replaceChildren();
-        }, { once: true });
-        frame.src = movie.backdrop;
-    };
+        frame.fetchPriority = sequence === 1 ? 'high' : 'auto';
 
-    document.getElementById('featurePrevious').onclick = () => {
-        index = (index + movies.length - 1) % movies.length;
-        render();
-    };
-    document.getElementById('featureNext').onclick = () => {
-        index = (index + 1) % movies.length;
-        render();
-    };
-    label.hidden = false;
-    trailer.hidden = false;
-    controls.hidden = movies.length < 2;
-    render();
+        const render = (hasImage) => {
+            if (sequence !== request) return;
+            title.textContent = movie.title;
+            description.textContent = movie.overview;
+            meta.textContent = [movie.subtitle, movie.rating === 'N/A' ? '' : `★ ${movie.rating} / 10`].filter(Boolean).join(' · ');
+            label.hidden = false;
+            meta.hidden = false;
+            trailer.hidden = false;
+            controls.hidden = movies.length < 2;
+            trailer.onclick = () => playTrailer(movie.id);
+            dots.forEach((dot, i) => {
+                if (i === selected) dot.setAttribute('aria-current', 'true');
+                else dot.removeAttribute('aria-current');
+            });
+
+            const previous = art.lastElementChild;
+            art.replaceChildren(...(previous && hasImage ? [previous] : []), ...(hasImage ? [frame] : []));
+            if (previous && hasImage) frame.addEventListener('animationend', () => previous.remove(), { once: true });
+        };
+
+        frame.addEventListener('load', () => render(true), { once: true });
+        frame.addEventListener('error', () => render(false), { once: true });
+        frame.src = movie.backdrop;
+    }
+
+    document.getElementById('featurePrevious').onclick = () => select(selected - 1);
+    document.getElementById('featureNext').onclick = () => select(selected + 1);
+    select(0);
 }
 
 function loadMovies(containerId, movies) {
@@ -1307,10 +1350,11 @@ function showMoreMovies(category) {
         moreBtn.textContent = 'Show less';
     } else {
         container.classList.remove('expanded');
-        loadMovies(`${category}Movies`, movieData[category].slice(0, 4));
-        moreBtn.textContent = 'See more';
+        loadMovies(`${category}Movies`, movieData[category].slice(0, SHELF_PREVIEW_COUNT));
+        moreBtn.textContent = 'See all';
         document.getElementById(category).scrollIntoView({ block: 'start' });
     }
+    container.dispatchEvent(new Event('shelf-layout'));
 }
 
 function scrollToSection(sectionId) {
