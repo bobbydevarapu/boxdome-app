@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { api, catalog, getMovies, getTrailer } from './api';
-import { Aperture, Bookmark, Clapperboard, House, Info, LogIn, LogOut, UserPlus, UserRound, Search, Heart, X, Menu } from 'lucide-react';
+import { Aperture, Bookmark, Clapperboard, House, Info, LogIn, LogOut, UserPlus, UserRound, Search, Heart, X, Menu, Download, Sparkles } from 'lucide-react';
 import Landing, { Loading } from './Landing.jsx';
 import { Scene, Shelf } from './Scene.jsx';
 import { Icon } from './Icon.jsx';
@@ -128,11 +128,36 @@ function Library({ token, user, setUser, onDetails, refresh, tab }) {
   </section>;
 }
 
+const sessionMessageKey = 'boxdome-session-message';
+
+function DownloadOptions() {
+  const [choice, setChoice] = useState({ quality: '', count: 0 });
+  return <details className="download-options">
+    <summary><Download aria-hidden="true" /> Download options</summary>
+    <div className="download-qualities" role="group" aria-label="Download quality">
+      {['144p', '360p', '720p', '1080p'].map(quality => (
+        <button type="button" className="button quiet" key={quality} aria-pressed={choice.quality === quality}
+          onClick={() => setChoice(previous => ({ quality, count: previous.count + 1 }))}>{quality}</button>
+      ))}
+    </div>
+    <div role="status" className="download-feedback">
+      {choice.quality && <p key={choice.count}><Sparkles aria-hidden="true" /> {choice.quality} · Coming soon</p>}
+    </div>
+  </details>;
+}
+
 export default function App() {
   const [token, setToken] = useState(() => localStorage.getItem('token') || '');
   const [user, setUser] = useState(null);
   const [modal, setModal] = useState(null);
-  const [status, setStatus] = useState('');
+  const [status, setStatus] = useState(() => sessionStorage.getItem(sessionMessageKey) || '');
+
+  useEffect(() => { sessionStorage.removeItem(sessionMessageKey); }, []);
+  useEffect(() => {
+    if (!status) return;
+    const timer = setTimeout(() => setStatus(''), 6000);
+    return () => clearTimeout(timer);
+  }, [status]);
   const [refresh, setRefresh] = useState(0);
   const path = window.location.pathname;
   const libraryPage = ['/dashboard.html', '/library'].includes(path);
@@ -198,18 +223,21 @@ export default function App() {
     else if (token && (path === '/' || path === '/index.html')) window.location.replace('/home');
   }, [token, libraryPage, path]);
 
-  const logout = () => {
+  const logout = () => endSession('Logged out. You’re back on the landing page.');
+
+  function endSession(message) {
+    sessionStorage.setItem(sessionMessageKey, message);
     localStorage.removeItem('token');
     setToken('');
     setUser(null);
     window.location.replace('/');
-  };
+  }
 
   useEffect(() => {
     if (!token) return;
     const request = new AbortController();
     api('user', { token, signal: request.signal }).then(setUser).catch(error => {
-      if (error.status === 401) logout();
+      if (error.status === 401) endSession('Your session expired. Log in again to continue.');
       else if (error.name !== 'AbortError') setStatus(error.message);
     });
     return () => request.abort();
@@ -229,6 +257,7 @@ export default function App() {
         token: session, method: 'POST',
         body: { movieId: String(movie.id), movieTitle: movie.title, movieImg: movie.poster || '/boxdome.svg' },
       });
+      setModal(null);
       setStatus(`Added ${movie.title} to favorites.`);
       setRefresh(value => value + 1);
     } catch (error) { setStatus(error.message); }
@@ -248,7 +277,12 @@ export default function App() {
     setToken(value);
     setModal(null);
     if (modal.pending) save(modal.pending.movie, modal.pending.list, value);
-    else window.location.replace('/home');
+    else {
+      sessionStorage.setItem(sessionMessageKey, modal.mode === 'signup'
+        ? 'Account created. Welcome to BoxDome!'
+        : 'Logged in. Welcome back to BoxDome!');
+      window.location.replace('/home');
+    }
   }
 
   return <>
@@ -261,7 +295,7 @@ export default function App() {
           {menuOpen ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}{menuOpen ? 'Close' : 'Menu'}
         </>}
       </button>
-      <nav id="main-dock" className={`cinema-nav${!token ? ' public-dock' : ''}${docked ? ' is-docked' : ''}${menuOpen ? ' is-open' : ''}`} aria-label="Main navigation" onClick={event => {
+      <nav id="main-dock" className={`cinema-nav${!token ? ' public-dock' : libraryPage ? '' : ' signed-home-dock'}${docked ? ' is-docked' : ''}${menuOpen ? ' is-open' : ''}`} aria-label="Main navigation" onClick={event => {
         const control = event.target.closest('a, button');
         if (!control) return;
         setMenuOpen(false);
@@ -286,6 +320,7 @@ export default function App() {
         </> : <>
           <a href="/home#browse" className="cinema-nav-item" aria-current={section === 'browse' ? 'location' : undefined}><Clapperboard aria-hidden="true" /><span>Browse</span></a>
           <a href="/library" className="cinema-nav-item"><Bookmark aria-hidden="true" /><span>Library</span></a>
+          <a href="/library?view=profile" className="cinema-nav-item mobile-profile-link"><UserRound aria-hidden="true" /><span>Profile</span></a>
           <button type="button" className="cinema-nav-item" onClick={logout}><LogOut aria-hidden="true" /><span>Log out</span></button>
         </> : <>
           <a href="#preview" className="cinema-nav-item" aria-current={section === 'preview' ? 'location' : undefined}><Clapperboard aria-hidden="true" /><span>Preview</span></a>
@@ -305,17 +340,18 @@ export default function App() {
     {modal && <Dialog title={modal.type === 'auth' ? (modal.mode === 'login' ? 'Log in' : 'Create your account') : modal.movie.title} onClose={() => setModal(null)} wide={modal.type === 'trailer'}>
       {modal.type === 'auth' && <AuthForm key={modal.mode} mode={modal.mode} setMode={mode => showAuth(mode, modal.pending)} onSession={sessionStarted} />}
       {modal.type === 'trailer' && <Trailer key={modal.movie.id} movie={modal.movie} />}
-      {modal.type === 'details' && <div className="stack">
-        {modal.movie.poster && <img className="detail-poster" src={modal.movie.poster} alt="" />}
-        {modal.movie.description && <p>{modal.movie.description}</p>}
-        <div className="actions">
-          <button className="button primary" onClick={() => showTrailer(modal.movie)}><Icon name="play" /> Watch trailer</button>
-          {modal.list ? <button className="button quiet" onClick={() => remove(modal.movie, modal.list)}>Remove from favorites</button> : <>
-            <button className="button quiet" onClick={() => save(modal.movie, 'wishlist')}>Add to favorites</button>
-            
-          </>}
-          <a className="button quiet" href={`https://www.themoviedb.org/movie/${encodeURIComponent(modal.movie.id)}`} target="_blank" rel="noreferrer">View on TMDB <Icon name="external" /></a>
+      {modal.type === 'details' && <div className="movie-detail-body">
+        <div className="movie-detail-summary">
+          {modal.movie.poster && <img className="detail-poster" src={modal.movie.poster} alt="" />}
+          {modal.movie.description && <p>{modal.movie.description}</p>}
         </div>
+        <div className="movie-detail-actions">
+          <button className="button primary" onClick={() => showTrailer(modal.movie)}><Icon name="play" /> Watch trailer</button>
+          {modal.list ? <button className="button quiet" onClick={() => remove(modal.movie, modal.list)}><Heart aria-hidden="true" /> Remove from favorites</button> :
+            <button className="button quiet" onClick={() => save(modal.movie, 'wishlist')}><Heart aria-hidden="true" /> Add to favorites</button>}
+        </div>
+        <DownloadOptions key={modal.movie.id} />
+        <a className="movie-detail-source" href={`https://www.themoviedb.org/movie/${encodeURIComponent(modal.movie.id)}`} target="_blank" rel="noreferrer">View on TMDB <Icon name="external" /></a>
       </div>}
     </Dialog>}
   </>;

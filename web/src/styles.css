@@ -808,3 +808,34 @@ footer { background: #130f0f; }
 @media (max-width: 740px) and (prefers-reduced-motion: reduce) {
   .cinema-nav.is-docked .cinema-nav-item { transition: none; }
 }
+
+.signed-home-dock .mobile-profile-link { display: none; }
+@media (min-width: 741px) {
+  .signed-home-dock .cinema-nav-item:last-child { --i: 3; }
+}
+.movie-detail-body { display: grid; gap: .9rem; }
+.movie-detail-summary { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .8rem; align-items: start; }
+.movie-detail-summary p { color: var(--muted); font-size: .92rem; line-height: 1.55; }
+.movie-detail-summary p:only-child { grid-column: 1 / -1; }
+.movie-detail-summary .detail-poster { width: clamp(3.5rem, 17vw, 6rem); aspect-ratio: 2 / 3; object-fit: cover; }
+.movie-detail-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10.5rem), 1fr)); gap: .5rem; }
+.movie-detail-actions .button { justify-content: flex-start; text-align: start; }
+.movie-detail-actions svg, .download-options svg { width: 1rem; height: 1rem; flex: none; }
+.movie-detail-source { display: inline-flex; gap: .35rem; align-items: center; justify-self: start; color: var(--muted); font-size: .83rem; text-decoration: underline; }
+.movie-detail-source svg { width: .85rem; height: .85rem; }
+.download-options { padding: .35rem .65rem; border: 1px solid var(--line); border-radius: .55rem; }
+.download-options summary { display: flex; gap: .5rem; align-items: center; min-height: 2.75rem; cursor: pointer; font-size: .9rem; }
+.download-options summary::after { content: '+'; margin-inline-start: auto; color: var(--accent); }
+.download-options[open] summary::after { content: '−'; }
+.download-qualities { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .3rem; }
+.download-qualities .button { font-size: .77rem; padding-inline: .15rem; }
+.download-qualities .button[aria-pressed="true"] { background: #ffba9622; border-color: var(--accent); }
+.download-feedback p { display: flex; gap: .35rem; align-items: center; padding-block: .5rem; color: var(--accent); font-size: .84rem; animation: scene-copy 260ms ease both; }
+@media (max-width: 740px) {
+  .cinema-nav.signed-home-dock { --dock-items: 5; }
+  .signed-home-dock .mobile-profile-link { display: flex; }
+  .notice { inset: auto max(4rem, env(safe-area-inset-right)) .65rem .65rem; width: auto; max-width: 26rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .download-feedback p { animation: none; }
+}
