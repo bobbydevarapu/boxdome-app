@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { api, catalog, getMovies, getTrailer } from './api';
-import { Aperture, Bookmark, Clapperboard, House, Info, LogIn, LogOut } from 'lucide-react';
+import { Aperture, Bookmark, Clapperboard, House, Info, LogIn, LogOut, Menu, X } from 'lucide-react';
 import Landing, { Loading } from './Landing.jsx';
 import { Scene, Shelf } from './Scene.jsx';
 import { Icon } from './Icon.jsx';
@@ -139,6 +139,7 @@ export default function App() {
   const path = window.location.pathname;
   const libraryPage = ['/dashboard.html', '/library'].includes(path);
   const [docked, setDocked] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
     document.title = token
@@ -207,8 +208,12 @@ export default function App() {
 
   return <>
     <header className="cinema-header">
-      <div className="wrap"><Brand /></div>
-      <nav className={`cinema-nav${docked ? ' is-docked' : ''}`} aria-label="Main navigation">
+      <div className="wrap cinema-header-inner"><Brand />
+        <button type="button" className="mobile-menu-toggle" aria-controls="cinema-nav" aria-expanded={menuOpen || docked} onClick={() => setMenuOpen(open => !open)}>
+          {menuOpen ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}<span>{menuOpen ? 'Close' : 'Menu'}</span>
+        </button>
+      </div>
+      <nav id="cinema-nav" className={`cinema-nav${docked ? ' is-docked' : ''}${menuOpen ? ' is-open' : ''}`} aria-label="Main navigation" onClick={() => setMenuOpen(false)}>
         <a href={token ? '/home' : '/'} className="cinema-nav-item" aria-current={!libraryPage ? 'page' : undefined}><House aria-hidden="true" /><span>Home</span></a>
         {token ? <>
           <a href="/home#browse" className="cinema-nav-item"><Clapperboard aria-hidden="true" /><span>Browse</span></a>

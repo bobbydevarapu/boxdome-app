@@ -13,13 +13,15 @@ export function Loading({ children }) {
 }
 
 export default function Landing({ onAuth, Trailer }) {
-  const [featured, setFeatured] = useState(null);
+  const [films, setFilms] = useState([]);
+  const [selected, setSelected] = useState(0);
+  const featured = films[selected];
   const [loading, setLoading] = useState(true);
   const [playing, setPlaying] = useState(false);
   useEffect(() => {
     const request = new AbortController();
     getMovies('/movie/now_playing', {}, request.signal).then(movies => {
-      setFeatured(movies.find(movie => movie.backdrop) || null);
+      setFilms(movies.filter(movie => movie.backdrop).slice(0, 4));
     }).catch(() => {}).finally(() => {
       if (!request.signal.aborted) setLoading(false);
     });
@@ -28,14 +30,14 @@ export default function Landing({ onAuth, Trailer }) {
 
   return <>
     <section className="premiere" id="top" aria-labelledby="premiere-title">
-      {featured && <img className="premiere-backdrop" src={featured.backdrop} alt="" />}
+      {featured && <img key={featured.id} className="premiere-backdrop" src={featured.backdrop} alt="" fetchPriority="high" />}
       <div className="premiere-light" aria-hidden="true" />
       <div className="wrap premiere-layout">
         <div className="premiere-copy">
-          <h1 id="premiere-title">Make it a<br /><em>movie night.</em></h1>
+          <h1 id="premiere-title">Your night.<br /><em>Your cinema.</em></h1>
           <p>Find your next film, watch the trailer, and keep a shortlist for later.</p>
           <div className="actions">
-            <button className="button primary" onClick={() => onAuth('signup')}>Create an account <ArrowRight aria-hidden="true" /></button>
+            <button className="button primary" onClick={() => onAuth('signup')}><span>Create an account</span><ArrowRight aria-hidden="true" /></button>
             <a className="button quiet" href="#preview">See the preview <ArrowDown aria-hidden="true" /></a>
           </div>
         </div>
@@ -56,14 +58,27 @@ export default function Landing({ onAuth, Trailer }) {
           </div>
         </div>
       </div>
+      {films.length > 1 && <div className="wrap premiere-strip" aria-label="Choose a featured trailer">
+        {films.map((film, index) => <button key={film.id} className="premiere-frame" aria-pressed={selected === index} onClick={() => { setSelected(index); setPlaying(false); }}>
+          <img src={film.backdrop} alt="" loading="lazy" /><span>{film.title}</span>
+        </button>)}
+      </div>}
     </section>
     <section className="wrap cinema-about" id="about" aria-labelledby="about-title">
-      <h2 id="about-title">Discover, preview, save</h2>
+      <h2 id="about-title">From first look<br />to <em>watch later.</em></h2>
       <div className="cinema-features">
-        {features.map(({Icon, title, text}) => <article className="cinema-feature" key={title}>
-          <Icon aria-hidden="true" /><h3>{title}</h3><p>{text}</p>
+        {features.map(({Icon, title, text}, index) => <article className="cinema-feature" key={title}>
+          <div className="feature-art" aria-hidden="true">
+            {films[index]?.backdrop && <img src={films[index].backdrop} alt="" loading="lazy" />}
+            <Icon />
+          </div>
+          <div className="feature-copy"><h3>{title}</h3><p>{text}</p></div>
         </article>)}
       </div>
+    </section>
+    <section className="wrap cinema-finale">
+      <div><h2>Find your next favorite.</h2><p>Build a watchlist for the films you want to come back to.</p></div>
+      <button className="button primary" onClick={() => onAuth('signup')}>Create an account <ArrowRight aria-hidden="true" /></button>
     </section>
   </>;
 }

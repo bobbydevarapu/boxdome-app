@@ -104,7 +104,7 @@ const connectMongo = async () => {
   }
   try {
     await mongoose.connect(mongoUri, { serverSelectionTimeoutMS: 8000 });
-    logger.info('MongoDB connected');
+    logger.info('MongoDB connected', { database: mongoose.connection.name, accountCollection: User.collection.name });
   } catch (error) {
     logger.error('MongoDB connection failed', { type: error.name, code: error.code });
     setTimeout(connectMongo, 5000).unref();
@@ -113,7 +113,6 @@ const connectMongo = async () => {
 
 mongoose.connection.on('disconnected', () => logger.warn('MongoDB disconnected'));
 mongoose.connection.on('reconnected', () => logger.info('MongoDB reconnected'));
-connectMongo();
 if (!JWT_SECRET) logger.error('Set JWT_SECRET to enable account sessions.');
 
 // User Schema
@@ -124,6 +123,7 @@ const userSchema = new mongoose.Schema({
   profilePic: { type: String, default: 'data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%2240%22%20height%3D%2240%22%20viewBox%3D%220%200%2040%2040%22%3E%3Crect%20width%3D%22100%25%22%20height%3D%22100%25%22%20fill%3D%22%2328343d%22/%3E%3Ctext%20x%3D%2250%25%22%20y%3D%2250%25%22%20dominant-baseline%3D%22middle%22%20text-anchor%3D%22middle%22%20fill%3D%22%236b7780%22%20font-family%3D%22Arial%2C%20Helvetica%2C%20sans-serif%22%20font-size%3D%2212%22%3ENo%3C/text%3E%3C/svg%3E' },
 });
 const User = mongoose.model('User', userSchema);
+connectMongo();
 
 // Wishlist Schema
 const wishlistSchema = new mongoose.Schema({
@@ -167,8 +167,29 @@ const authenticateToken = (req, res, next) => {
   }
 };
 
+const normalizeAccountInput = (req, res, next) => {
+  if (typeof req.body?.username === 'string') req.body.username = req.body.username.trim();
+  if (typeof req.body?.email === 'string') req.body.email = req.body.email.trim().toLowerCase();
+  next();
+};
+
+const duplicateAccount = (res, field) => res.status(409).json({
+  field,
+  message: field === 'email'
+    ? 'An account already uses this email. Log in with its username.'
+    : 'This username is already taken. Choose another one.'
+});
+
+function accountEmailQuery(email) {
+  const literal = email.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return { $regex: `^${literal}$`, $options: 'i' };
+}
+
 const validateUserInput = (req, res, next) => {
-  const { username, email, password } = req.body;
+  const { username, email, password } = req.body || {};
+  if ([username, email, password].some(value => typeof value !== 'string')) {
+    return res.status(400).json({ message: 'Username, email, and password are required.' });
+  }
   if (!username || !email || !password) return res.status(400).json({ message: 'All fields are required' });
   if (!/^[a-zA-Z0-9]+$/.test(username)) return res.status(400).json({ message: 'Username must be alphanumeric' });
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ message: 'Invalid email' });
@@ -196,26 +217,28 @@ app.get('/api/health', (req, res) => {
 });
 
 // Routes
-app.post('/api/signup', checkMongoConnection, checkSessionConfiguration, validateUserInput, async (req, res) => {
+app.post('/api/signup', checkMongoConnection, checkSessionConfiguration, normalizeAccountInput, validateUserInput, async (req, res) => {
   const { username, email, password } = req.body;
   try {
-    const existingUser = await User.findOne({ $or: [{ email }, { username }] });
-    if (existingUser) return res.status(400).json({ message: existingUser.email === email ? 'Email exists' : 'Username exists' });
+    const [emailTaken, usernameTaken] = await Promise.all([
+      User.exists({ email: accountEmailQuery(email) }), User.exists({ username })
+    ]);
+    if (emailTaken || usernameTaken) return duplicateAccount(res, emailTaken ? 'email' : 'username');
     const hashedPassword = await bcrypt.hash(password, 10);
     const newUser = new User({ username, email, password: hashedPassword });
     await newUser.save();
     const token = jwt.sign({ userId: newUser._id }, JWT_SECRET, { expiresIn: '1h' });
     res.status(201).json({ message: 'User created', token, user: { username, email, profilePic: newUser.profilePic } });
   } catch (err) {
-    if (err.code === 11000) return res.status(409).json({ message: 'Email or username already exists.' });
+    if (err.code === 11000) return duplicateAccount(res, err.keyPattern?.email || err.keyValue?.email ? 'email' : 'username');
     logger.error('Signup failed', { type: err.name, code: err.code });
     res.status(500).json({ message: 'Unable to create an account right now.' });
   }
 });
 
-app.post('/api/login', checkMongoConnection, checkSessionConfiguration, async (req, res) => {
+app.post('/api/login', checkMongoConnection, checkSessionConfiguration, normalizeAccountInput, async (req, res) => {
   const { username, password } = req.body;
-  if (!username || !password) return res.status(400).json({ message: 'Username and password required' });
+  if (typeof username !== 'string' || typeof password !== 'string' || !username || !password) return res.status(400).json({ message: 'Username and password required' });
   try {
     const user = await User.findOne({ username });
     if (!user) return res.status(404).json({ message: 'User not found' });
@@ -256,22 +279,26 @@ app.post('/api/update-profile-pic', authenticateToken, ensureUploadsDir, upload.
   }
 });
 
-app.post('/api/update-profile', authenticateToken, checkMongoConnection, async (req, res) => {
+app.post('/api/update-profile', authenticateToken, checkMongoConnection, normalizeAccountInput, async (req, res) => {
   const { username, email } = req.body;
-  if (!username || !email) return res.status(400).json({ message: 'Username and email required' });
+  if (typeof username !== 'string' || typeof email !== 'string' || !username || !email) return res.status(400).json({ message: 'Username and email required' });
   if (!/^[a-zA-Z0-9]+$/.test(username)) return res.status(400).json({ message: 'Username must be alphanumeric' });
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ message: 'Invalid email' });
   try {
     const user = await User.findById(req.userId);
     if (!user) return res.status(404).json({ message: 'User not found' });
-    const existingUser = await User.findOne({ $or: [{ email }, { username }], _id: { $ne: req.userId } });
-    if (existingUser) return res.status(400).json({ message: existingUser.email === email ? 'Email exists' : 'Username exists' });
+    const other = { $ne: req.userId };
+    const [emailTaken, usernameTaken] = await Promise.all([
+      User.exists({ _id: other, email: accountEmailQuery(email) }), User.exists({ _id: other, username })
+    ]);
+    if (emailTaken || usernameTaken) return duplicateAccount(res, emailTaken ? 'email' : 'username');
     user.username = username;
     user.email = email;
     await user.save();
     res.json({ message: 'Profile updated' });
   } catch (err) {
-    logger.error('Update profile error:', err);
+    if (err.code === 11000) return duplicateAccount(res, err.keyPattern?.email || err.keyValue?.email ? 'email' : 'username');
+    logger.error('Update profile error', { type: err.name, code: err.code });
     res.status(500).json({ message: 'Server error', error: err.message });
   }
 });
