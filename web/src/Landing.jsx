@@ -72,6 +72,24 @@ export function Loading({ children }) {
 }
 
 export default function Landing({ onAuth, onTrailer }) {
+  const [intro, setIntro] = useState(() => {
+    if (location.hash || matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
+    try { return !sessionStorage.getItem('boxdome-intro-seen'); } catch { return false; }
+  });
+  useEffect(() => {
+    if (!intro) return;
+    function dismiss(event) {
+      if (event && event.key !== 'Escape') return;
+      try { sessionStorage.setItem('boxdome-intro-seen', '1'); } catch { /* storage can be disabled */ }
+      setIntro(false);
+    }
+    const timer = setTimeout(dismiss, 1650);
+    window.addEventListener('keydown', dismiss);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('keydown', dismiss);
+    };
+  }, [intro]);
   const [films, setFilms] = useState([]);
   const [selected, setSelected] = useState(0);
   const featured = films[selected];
@@ -113,6 +131,11 @@ export default function Landing({ onAuth, onTrailer }) {
   }, []);
 
   return <>
+    {intro && <div className="brand-intro" role="status">
+      <span className="visually-hidden">Opening BoxDome</span>
+      <div className="intro-wordmark" aria-hidden="true"><span>Box</span><span>Dome</span></div>
+      <Aperture aria-hidden="true" />
+    </div>}
     <section className="screen-opening" id="top" aria-labelledby="premiere-title">
       {hero && <img key={hero.id} className="screen-opening-art" src={hero.backdrop} alt="" fetchPriority="high" />}
       {opening && <div className="scope-loader" role="status"><Aperture aria-hidden="true" /><span className="visually-hidden">Opening BoxDome</span></div>}

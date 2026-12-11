@@ -626,3 +626,31 @@ footer { background: #130f0f; }
 }
 .journey-chapters { pointer-events: none; }
 .journey-copy { pointer-events: auto; }
+
+.home-dock { width: calc(var(--step) * 3 + .65rem); }
+.dashboard-dock { width: calc(var(--step) * 6 + .65rem); }
+.dashboard-dock .cinema-nav-item:nth-child(5) { --i: 4; }
+.dashboard-dock .cinema-nav-item:nth-child(6) { --i: 5; }
+.dashboard-dock .cinema-nav-item { font-size: .73rem; }
+@media (min-width: 960px) {
+  .home-dock.is-docked, .home-dock.is-docked:not(.is-open) { height: 10.5rem; }
+  .dashboard-dock.is-docked, .dashboard-dock.is-docked:not(.is-open) { height: 20.4rem; }
+}
+@media (max-width: 740px) {
+  .dashboard-dock { --step: min(5rem, 15vw); }
+  .dashboard-dock .cinema-nav-item { white-space: normal; line-height: 1.05; font-size: .62rem; }
+}
+.library-overview { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%, 11rem),1fr)); gap: .55rem; margin-top: 1rem; }
+.library .profile-layout { margin-top: 1rem; }
+.brand-intro {
+  position: fixed; z-index: 20; inset: 0; pointer-events: none; display: grid; place-content: center; justify-items: center;
+  gap: .95rem; overflow: clip; background: #100d10; animation: intro-screen 1650ms ease both;
+}
+.intro-wordmark { display: flex; font: 700 clamp(3.8rem, 13vw, 9rem)/.95 var(--display); letter-spacing: -.025em; }
+.intro-wordmark span { animation: intro-word 720ms var(--cinema-ease) both; --intro-offset: -45vw; }
+.intro-wordmark span + span { --intro-offset: 45vw; color: var(--accent); }
+.brand-intro svg { width: 2.5rem; height: 2.5rem; color: var(--accent); animation: intro-aperture 850ms 460ms var(--cinema-ease) both; }
+@keyframes intro-word { from { transform: translateX(var(--intro-offset)); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes intro-aperture { from { transform: rotate(-160deg) scale(.5); opacity: 0; } to { transform: rotate(200deg) scale(1); opacity: 1; } }
+@keyframes intro-screen { 0%, 78% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .brand-intro { display: none; } }
