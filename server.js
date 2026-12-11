@@ -3,12 +3,16 @@ const express = require('express');
 const mongoose = require('mongoose');
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
+const { randomBytes } = require('node:crypto');
 const cors = require('cors');
 const path = require('path');
 const multer = require('multer');
 const winston = require('winston');
 
 const app = express();
+const PORT = process.env.PORT || 5000;
+const JWT_SECRET = process.env.JWT_SECRET?.trim() ||
+  (process.env.NODE_ENV === 'production' ? undefined : randomBytes(32).toString('hex'));
 
 // Configure logger
 const logger = winston.createLogger({
@@ -37,9 +41,11 @@ const allowedOrigins = [
   'https://boxdome.onrender.com',
   'https://boxdome-app.onrender.com',
   // local development hosts (add more as needed)
-  'http://localhost:5000',
+  `http://localhost:${PORT}`,
+  `http://127.0.0.1:${PORT}`,
   'http://127.0.0.1:5500',
-  'http://localhost:5500'
+  'http://localhost:5500',
+  ...(process.env.CORS_ORIGINS || '').split(',').map(origin => origin.trim()).filter(Boolean)
 ];
 
 app.use(cors({
@@ -84,36 +90,27 @@ const ensureUploadsDir = (req, res, next) => {
   }
 };
 
-// MongoDB connection with reconnection logic
-const MONGODB_URI = process.env.MONGODB_URI;
-let isMongoConnected = false;
-
-const connectMongo = () => {
-  mongoose.connect(MONGODB_URI, {
-    useNewUrlParser: true,
-    useUnifiedTopology: true
-  }).then(() => {
-    console.log('MongoDB connected successfully to:', MONGODB_URI);
-    isMongoConnected = true;
-  }).catch(err => {
-    logger.error('MongoDB connection error:', {
-      message: err.message,
-      stack: err.stack,
-      code: err.code
-    });
-    isMongoConnected = false;
-    // Retry connection after 5 seconds
-    setTimeout(connectMongo, 5000);
-  });
-
-  mongoose.connection.on('disconnected', () => {
-    logger.warn('MongoDB disconnected, attempting to reconnect...');
-    isMongoConnected = false;
-    setTimeout(connectMongo, 5000);
-  });
+// The driver handles reconnects after its first successful connection.
+const mongoUri = (process.env.MONGODB_URI || process.env.MONGO_URI || process.env.MONGODB_URL)?.trim();
+const databaseReady = () => mongoose.connection.readyState === 1;
+const connectMongo = async () => {
+  if (!mongoUri) {
+    logger.error('MongoDB is not configured. Set MONGODB_URI.');
+    return;
+  }
+  try {
+    await mongoose.connect(mongoUri, { serverSelectionTimeoutMS: 8000 });
+    logger.info('MongoDB connected');
+  } catch (error) {
+    logger.error('MongoDB connection failed', { type: error.name, code: error.code });
+    setTimeout(connectMongo, 5000).unref();
+  }
 };
 
+mongoose.connection.on('disconnected', () => logger.warn('MongoDB disconnected'));
+mongoose.connection.on('reconnected', () => logger.info('MongoDB reconnected'));
 connectMongo();
+if (!JWT_SECRET) logger.error('Set JWT_SECRET to enable account sessions.');
 
 // User Schema
 const userSchema = new mongoose.Schema({
@@ -157,7 +154,7 @@ const authenticateToken = (req, res, next) => {
   const token = authHeader && authHeader.split(' ')[1];
   if (!token) return res.status(401).json({ message: 'No token provided' });
   try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'X7k9pM2q8vT3yJ5nL6xC4rH8wB9zA2dF1eG3jK7mP4oQ6sI0uR5tY==');
+    const decoded = jwt.verify(token, JWT_SECRET);
     req.userId = decoded.userId;
     next();
   } catch (err) {
@@ -176,12 +173,26 @@ const validateUserInput = (req, res, next) => {
 };
 
 const checkMongoConnection = (req, res, next) => {
-  if (!isMongoConnected) return res.status(503).json({ message: 'Database unavailable, please try again later' });
+  if (!databaseReady()) return res.status(503).json({ message: 'Database unavailable. Please try again later.' });
   next();
 };
 
+const checkSessionConfiguration = (req, res, next) => {
+  if (!JWT_SECRET) return res.status(503).json({ message: 'Account services are temporarily unavailable.' });
+  next();
+};
+
+app.get('/api/health', (req, res) => {
+  const database = databaseReady();
+  const sessions = Boolean(JWT_SECRET);
+  res.status(database && sessions ? 200 : 503).json({
+    database: database ? 'ready' : 'unavailable',
+    sessions: sessions ? 'ready' : 'unavailable'
+  });
+});
+
 // Routes
-app.post('/api/signup', checkMongoConnection, validateUserInput, async (req, res) => {
+app.post('/api/signup', checkMongoConnection, checkSessionConfiguration, validateUserInput, async (req, res) => {
   const { username, email, password } = req.body;
   try {
     const existingUser = await User.findOne({ $or: [{ email }, { username }] });
@@ -189,15 +200,16 @@ app.post('/api/signup', checkMongoConnection, validateUserInput, async (req, res
     const hashedPassword = await bcrypt.hash(password, 10);
     const newUser = new User({ username, email, password: hashedPassword });
     await newUser.save();
-    const token = jwt.sign({ userId: newUser._id }, process.env.JWT_SECRET || 'X7k9pM2q8vT3yJ5nL6xC4rH8wB9zA2dF1eG3jK7mP4oQ6sI0uR5tY==', { expiresIn: '1h' });
+    const token = jwt.sign({ userId: newUser._id }, JWT_SECRET, { expiresIn: '1h' });
     res.status(201).json({ message: 'User created', token, user: { username, email, profilePic: newUser.profilePic } });
   } catch (err) {
-    logger.error('Signup error:', err);
-    res.status(500).json({ message: 'Server error', error: err.message });
+    if (err.code === 11000) return res.status(409).json({ message: 'Email or username already exists.' });
+    logger.error('Signup failed', { type: err.name, code: err.code });
+    res.status(500).json({ message: 'Unable to create an account right now.' });
   }
 });
 
-app.post('/api/login', checkMongoConnection, async (req, res) => {
+app.post('/api/login', checkMongoConnection, checkSessionConfiguration, async (req, res) => {
   const { username, password } = req.body;
   if (!username || !password) return res.status(400).json({ message: 'Username and password required' });
   try {
@@ -205,11 +217,11 @@ app.post('/api/login', checkMongoConnection, async (req, res) => {
     if (!user) return res.status(404).json({ message: 'User not found' });
     const isMatch = await bcrypt.compare(password, user.password);
     if (!isMatch) return res.status(400).json({ message: 'Invalid credentials' });
-    const token = jwt.sign({ userId: user._id }, process.env.JWT_SECRET || 'X7k9pM2q8vT3yJ5nL6xC4rH8wB9zA2dF1eG3jK7mP4oQ6sI0uR5tY==', { expiresIn: '1h' });
+    const token = jwt.sign({ userId: user._id }, JWT_SECRET, { expiresIn: '1h' });
     res.json({ message: 'Login successful', token, user: { username: user.username, email: user.email, profilePic: user.profilePic } });
   } catch (err) {
-    logger.error('Login error:', err);
-    res.status(500).json({ message: 'Server error', error: err.message });
+    logger.error('Login failed', { type: err.name, code: err.code });
+    res.status(500).json({ message: 'Unable to sign in right now.' });
   }
 });
 
@@ -382,22 +394,11 @@ app.use((err, req, res, next) => {
     message: err.message,
     stack: err.stack,
     path: req.path,
-    method: req.method,
-    body: req.body,
-    headers: req.headers
+    method: req.method
   });
   res.status(500).json({ message: 'Something went wrong', error: process.env.NODE_ENV === 'development' ? err.message : undefined });
 });
 
-const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => {
-  console.log(`Server running on port ${PORT}`);
-  if (process.env.NODE_ENV !== 'production') {
-    console.log('CORS allowed origins (dev):', [
-      'https://boxdome-app.onrender.com',
-      'http://localhost:5000',
-      'http://127.0.0.1:5500',
-      'http://localhost:5500'
-    ]);
-  }
+app.listen(PORT, '0.0.0.0', () => {
+  logger.info(`Server listening on port ${PORT}`);
 });

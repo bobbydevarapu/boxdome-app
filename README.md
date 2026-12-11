@@ -79,3 +79,10 @@ If you deploy to Render (or similar), be sure to set the environment variables l
 ## License
 
 ISC
+
+
+## Account readiness
+
+Express serves the frontend and API on the same origin. Local development defaults to port `5000`. On Render, the process listens on the platform-provided `PORT` and binds to `0.0.0.0`.
+
+Set `MONGODB_URI` and `JWT_SECRET` in the service environment. If MongoDB Atlas is used, the database user must have access to the app database and Atlas must allow traffic from the hosting service. Keep those values out of Git. Check `GET /api/health` for database connectivity and session configuration.

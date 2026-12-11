@@ -1,14 +1,8 @@
 // constants.js or at the top of your script
 // Allow overriding the backend URL from the page (useful for local dev),
 // otherwise detect common local hostnames (localhost, 127.0.0.1) to point to local API.
-const _host = window.location.hostname;
-const DEFAULT_PROD = 'https://boxdome-app.onrender.com/api';
-const DEFAULT_LOCAL = 'http://localhost:5000/api';
-const BACKEND_URL = (function() {
-    if (window.__BACKEND_URL__) return window.__BACKEND_URL__;
-    if (_host === 'localhost' || _host === '127.0.0.1' || _host === '::1') return DEFAULT_LOCAL;
-    return DEFAULT_PROD;
-})();
+// Express serves the UI and API together. Separate development servers may override this.
+const BACKEND_URL = window.__BACKEND_URL__ || '/api';
 const TMDB_API_KEY = '4065c93a0ae09813d967f09814854947'; // Your new TMDB API key
 // small inline SVG placeholder (data URI) to avoid external placeholder requests failing
 const PLACEHOLDER_IMAGE = 'data:image/svg+xml;utf8,' + encodeURIComponent(
@@ -1374,7 +1368,7 @@ async function login() {
     }
 
     const username = loginUsername.value.trim();
-    const password = loginPassword.value.trim();
+    const password = loginPassword.value;
 
     if (!username || !password) {
         showAlert('Please fill out all fields.', 'error');
@@ -1388,10 +1382,9 @@ async function login() {
             body: JSON.stringify({ username, password })
         });
 
-        const data = await response.json();
-        console.log('Login response:', { status: response.status, data });
+        const data = await response.json().catch(() => ({}));
 
-        if (response.ok) {
+        if (response.ok && data.token) {
             localStorage.setItem('token', data.token);
             showAlert('Login successful!', 'success');
             closeAuthModal();
@@ -1444,8 +1437,8 @@ async function signup() {
 
     const username = signupUsername.value.trim();
     const email = signupEmail.value.trim();
-    const password = signupPassword.value.trim();
-    const confirmPass = confirmPassword.value.trim();
+    const password = signupPassword.value;
+    const confirmPass = confirmPassword.value;
 
     if (!username || !email || !password || !confirmPass) {
         showAlert('Please fill out all fields.', 'error');
@@ -1463,10 +1456,9 @@ async function signup() {
             body: JSON.stringify({ username, email, password })
         });
 
-        const data = await response.json();
-        console.log('Signup response:', { status: response.status, data });
+        const data = await response.json().catch(() => ({}));
 
-        if (response.ok) {
+        if (response.status === 201) {
             showAlert('Sign up successful! Please log in.', 'success');
             showLogin();
             const signupForm = document.getElementById('signupForm');

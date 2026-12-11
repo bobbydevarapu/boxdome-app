@@ -419,3 +419,27 @@
     }
     .cinema .movie-card:hover, .cinema-categories a:hover { transform: none; }
 }
+
+.cinema #authModal {
+    background: rgb(5 6 15 / 0.82);
+}
+
+.cinema #authModal .modal-content {
+    border-color: #654057;
+    background: radial-gradient(ellipse at top right, #392039, transparent 64%), #16192b;
+    box-shadow: 0 1.25rem 4rem rgb(0 0 0 / 0.48);
+}
+
+.cinema #authModal form button[type="submit"] {
+    transition: background-color 160ms ease, box-shadow 160ms ease;
+}
+
+.cinema #authModal form button[type="submit"]:hover {
+    box-shadow: 0 0.35rem 1rem rgb(255 91 133 / 0.24);
+}
+
+.cinema #authModal [role="status"] {
+    color: #ffd0db;
+    font-size: 0.9rem;
+    overflow-wrap: anywhere;
+}
