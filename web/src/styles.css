@@ -682,3 +682,36 @@ footer { background: #130f0f; }
 @media (min-width: 960px) and (max-width: 1100px) {
   .cinema-nav:not(.is-docked) { left: calc(50% + 2.5rem); }
 }
+
+.mobile-dock-toggle { display: none; }
+.trailer { height: auto; aspect-ratio: 16 / 9; }
+@media (max-width: 740px) {
+  .mobile-dock-toggle {
+    display: grid; place-items: center; position: fixed; z-index: 8;
+    top: max(.65rem, env(safe-area-inset-top)); right: max(.85rem, env(safe-area-inset-right));
+    width: 3rem; height: 3rem; padding: 0; border-radius: 50%;
+    border: 1px solid #ffffff45; background: #19171beb; color: var(--ink);
+    transition: top 420ms var(--cinema-ease);
+  }
+  .mobile-dock-toggle.near-bottom { top: calc(100dvh - 3.75rem - env(safe-area-inset-bottom)); }
+  .mobile-dock-toggle svg { width: 1.15rem; height: 1.15rem; }
+  .mobile-dock-toggle span { width: .58rem; height: .58rem; border-radius: 50%; background: var(--accent); animation: dock-beacon 1.8s ease-out 3; }
+  .cinema-nav, .cinema-nav.is-docked:not(.is-open) {
+    top: max(4.1rem, calc(env(safe-area-inset-top) + 3.6rem)); bottom: auto;
+    visibility: hidden; opacity: 0; pointer-events: none;
+    transform: translate(-50%, -.5rem) scale(.96);
+    transition: opacity 220ms, transform 300ms var(--cinema-ease), visibility 300ms;
+  }
+  .cinema-nav.is-docked { top: calc(100dvh - 8.15rem - env(safe-area-inset-bottom)); }
+  .cinema-nav.is-open { visibility: visible; opacity: 1; pointer-events: auto; transform: translateX(-50%); }
+  .dialog.wide { width: min(100% - 1rem, 60rem); max-height: calc(100dvh - 1rem); }
+  .dialog.wide .dialog-head h2 { font-size: clamp(1.25rem, 5vw, 1.65rem); line-height: 1.1; }
+}
+@keyframes dock-beacon {
+  0% { box-shadow: 0 0 0 0 #ffba96b0; }
+  90%, 100% { box-shadow: 0 0 0 .65rem #ffba9600; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mobile-dock-toggle, .cinema-nav, .cinema-nav.is-docked:not(.is-open) { transition: none; }
+  .mobile-dock-toggle span { animation: none; }
+}

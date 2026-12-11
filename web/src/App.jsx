@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { api, catalog, getMovies, getTrailer } from './api';
-import { Aperture, Bookmark, Clapperboard, House, Info, LogIn, LogOut, UserPlus, UserRound, Search, Heart, History } from 'lucide-react';
+import { Aperture, Bookmark, Clapperboard, House, Info, LogIn, LogOut, UserPlus, UserRound, Search, Heart, X } from 'lucide-react';
 import Landing, { Loading } from './Landing.jsx';
 import { Scene, Shelf } from './Scene.jsx';
 import { Icon } from './Icon.jsx';
@@ -36,7 +36,7 @@ function Trailer({ movie }) {
   }, [movie.id]);
   if (result.loading) return <Loading>Finding a trailer…</Loading>;
   if (!result.key) return <p role="status">{result.error || 'No trailer is available for this film.'}</p>;
-  return <div className="trailer-player"><iframe className="trailer" title={`${movie.title} trailer`} src={`https://www.youtube-nocookie.com/embed/${result.key}?autoplay=1`} allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen /><a className="trailer-external" href={`https://www.youtube.com/watch?v=${result.key}`} target="_blank" rel="noreferrer">Open on YouTube <Icon name="external" /></a></div>;
+  return <div className="trailer-player"><iframe className="trailer" title={`${movie.title} trailer`} src={`https://www.youtube-nocookie.com/embed/${result.key}?autoplay=1&playsinline=1`} allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen /><a className="trailer-external" href={`https://www.youtube.com/watch?v=${result.key}`} target="_blank" rel="noreferrer">Open on YouTube <Icon name="external" /></a></div>;
 }
 
 function Discovery({ onDetails, onTrailer }) {
@@ -137,18 +137,42 @@ export default function App() {
   const path = window.location.pathname;
   const libraryPage = ['/dashboard.html', '/library'].includes(path);
   const tab = new URLSearchParams(window.location.search).get('view') === 'profile' ? 'profile' : 'wishlist';
-  const [section, setSection] = useState(() => window.location.hash);
+  const [section, setSection] = useState('top');
   const [docked, setDocked] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
-    const updateSection = () => setSection(window.location.hash);
-    window.addEventListener('hashchange', updateSection);
-    window.addEventListener('popstate', updateSection);
+    let frame = 0;
+    const regions = libraryPage ? [] : token ? ['browse'] : ['about', 'preview'];
+
+    function update() {
+      frame = 0;
+      const line = window.innerHeight * .42;
+      let current = 'top';
+      for (const id of regions) {
+        const element = document.getElementById(id);
+        if (element && element.getBoundingClientRect().top <= line) current = id;
+      }
+      setSection(current);
+      setDocked(window.scrollY > 150);
+    }
+
+    function schedule() {
+      if (!frame) frame = requestAnimationFrame(update);
+    }
+
+    update();
+    const events = ['scroll', 'resize', 'hashchange', 'popstate'];
+    events.forEach(event => window.addEventListener(event, schedule, { passive: true }));
+    const resize = new ResizeObserver(schedule);
+    const main = document.querySelector('main');
+    if (main) resize.observe(main);
     return () => {
-      window.removeEventListener('hashchange', updateSection);
-      window.removeEventListener('popstate', updateSection);
+      events.forEach(event => window.removeEventListener(event, schedule));
+      resize.disconnect();
+      cancelAnimationFrame(frame);
     };
-  }, []);
+  }, [token, libraryPage]);
 
   useEffect(() => {
     document.title = token
@@ -157,13 +181,6 @@ export default function App() {
     if (!token && (libraryPage || path === '/home')) window.location.replace('/');
     else if (token && (path === '/' || path === '/index.html')) window.location.replace('/home');
   }, [token, libraryPage, path]);
-
-  useEffect(() => {
-    const update = () => setDocked(window.scrollY > 150);
-    update();
-    window.addEventListener('scroll', update, { passive: true });
-    return () => window.removeEventListener('scroll', update);
-  }, []);
 
   const logout = () => {
     localStorage.removeItem('token');
@@ -182,7 +199,10 @@ export default function App() {
     return () => request.abort();
   }, [token]);
 
-  const showAuth = (mode, pending) => setModal({ type: 'auth', mode, pending });
+  const showAuth = (mode, pending) => {
+    setMenuOpen(false);
+    setModal({ type: 'auth', mode, pending });
+  };
   const showDetails = (movie, list) => setModal({ type: 'details', movie, list });
   const showTrailer = (movie) => setModal({ type: 'trailer', movie });
 
@@ -218,25 +238,34 @@ export default function App() {
   return <>
     <header className="cinema-header">
       <div className="wrap cinema-header-inner"><Brand /></div>
-      <nav className={`cinema-nav${!token ? ' public-dock' : ''}${docked ? ' is-docked' : ''}`} aria-label="Main navigation">
-        <a href={token ? '/home' : '/'} className="cinema-nav-item" aria-current={!libraryPage && !section ? 'page' : undefined}><House aria-hidden="true" /><span>Home</span></a>
+      <button className={`mobile-dock-toggle${docked ? ' near-bottom' : ''}`} type="button" aria-controls="main-dock" aria-expanded={menuOpen} aria-label={menuOpen ? 'Close navigation' : 'Open navigation'} onClick={() => setMenuOpen(open => !open)} onKeyDown={event => {
+        if (event.key === 'Escape') setMenuOpen(false);
+      }}>
+        {menuOpen ? <X aria-hidden="true" /> : <span aria-hidden="true" />}
+      </button>
+      <nav id="main-dock" className={`cinema-nav${!token ? ' public-dock' : ''}${docked ? ' is-docked' : ''}${menuOpen ? ' is-open' : ''}`} aria-label="Main navigation" onClick={event => {
+        if (event.target.closest('a, button')) setMenuOpen(false);
+      }} onKeyDown={event => {
+        if (event.key === 'Escape' && menuOpen) { setMenuOpen(false); document.querySelector('.mobile-dock-toggle')?.focus(); }
+      }}>
+        <a href={libraryPage ? '/home' : '#top'} className="cinema-nav-item" aria-current={!libraryPage && section === 'top' ? 'page' : undefined}><House aria-hidden="true" /><span>Home</span></a>
         {token ? libraryPage ? <>
           <a href="/library" className="cinema-nav-item" aria-current={tab === 'wishlist' ? 'page' : undefined}><Heart aria-hidden="true" /><span>Favorites</span></a>
           <a href="/library?view=profile" className="cinema-nav-item" aria-current={tab === 'profile' ? 'page' : undefined}><UserRound aria-hidden="true" /><span>Profile</span></a>
           <button type="button" className="cinema-nav-item" onClick={logout}><LogOut aria-hidden="true" /><span>Log out</span></button>
         </> : <>
-          <a href="/home#browse" className="cinema-nav-item" aria-current={section ? 'location' : undefined}><Clapperboard aria-hidden="true" /><span>Browse</span></a>
+          <a href="/home#browse" className="cinema-nav-item" aria-current={section === 'browse' ? 'location' : undefined}><Clapperboard aria-hidden="true" /><span>Browse</span></a>
           <a href="/library" className="cinema-nav-item"><Bookmark aria-hidden="true" /><span>Library</span></a>
           <button type="button" className="cinema-nav-item" onClick={logout}><LogOut aria-hidden="true" /><span>Log out</span></button>
         </> : <>
-          <a href="#preview" className="cinema-nav-item" aria-current={section === '#preview' ? 'location' : undefined}><Clapperboard aria-hidden="true" /><span>Preview</span></a>
-          <a href="#about" className="cinema-nav-item" aria-current={section === '#about' || section.startsWith('#story-') ? 'location' : undefined}><Info aria-hidden="true" /><span>About</span></a>
+          <a href="#preview" className="cinema-nav-item" aria-current={section === 'preview' ? 'location' : undefined}><Clapperboard aria-hidden="true" /><span>Preview</span></a>
+          <a href="#about" className="cinema-nav-item" aria-current={section === 'about' ? 'location' : undefined}><Info aria-hidden="true" /><span>About</span></a>
           <button type="button" className="cinema-nav-item" onClick={() => showAuth('login')}><LogIn aria-hidden="true" /><span>Log in</span></button>
           <button type="button" className="cinema-nav-item" onClick={() => showAuth('signup')}><UserPlus aria-hidden="true" /><span>Sign up</span></button>
         </>}
       </nav>
     </header>
-    <main>
+    <main id={token && !libraryPage ? 'top' : undefined}>
       {!token ? <Landing onAuth={showAuth} onTrailer={showTrailer} /> : libraryPage ?
         <Library token={token} user={user} setUser={setUser} onDetails={showDetails} refresh={refresh} tab={tab} /> :
         <Discovery onDetails={showDetails} onTrailer={showTrailer} />}
