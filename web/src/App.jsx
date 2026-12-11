@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { api, catalog, getMovies, getTrailer } from './api';
-import { Aperture, Bookmark, Clapperboard, House, Info, LogIn, LogOut, X, Clock3, UserRound, Search, Heart, History } from 'lucide-react';
+import { Aperture, Bookmark, Clapperboard, House, Info, LogIn, LogOut, UserPlus, UserRound, Search, Heart, History } from 'lucide-react';
 import Landing, { Loading } from './Landing.jsx';
 import { Scene, Shelf } from './Scene.jsx';
 import { Icon } from './Icon.jsx';
@@ -22,14 +22,13 @@ function Footer() {
   </div></footer>;
 }
 
-function Trailer({ movie, onAvailable }) {
+function Trailer({ movie }) {
   const [result, setResult] = useState({ loading: true });
   useEffect(() => {
     const request = new AbortController();
     getTrailer(movie.id, request.signal).then(key => {
       if (request.signal.aborted) return;
       setResult({ key });
-      if (key) onAvailable(movie);
     }).catch(error => {
       if (error.name !== 'AbortError') setResult({ error: error.message });
     });
@@ -103,42 +102,14 @@ function Discovery({ onDetails, onTrailer }) {
   </>;
 }
 
-const listNames = { wishlist: 'Favorites', watchlater: 'Watch later' };
-
-const libraryViews = {
-  wishlist: { label: 'Favorites', Glyph: Heart },
-  watchlater: { label: 'Watch later', Glyph: Clock3 },
-  history: { label: 'Watch history', Glyph: History },
-  profile: { label: 'Profile', Glyph: UserRound },
-};
-
-function readHistory(key) {
-  if (!key) return [];
-  try {
-    const stored = JSON.parse(localStorage.getItem(key) || '[]');
-    return Array.isArray(stored) ? stored : [];
-  } catch {
-    return [];
-  }
-}
-
-function historyKey(token) {
-  try {
-    const payload = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
-    return typeof payload.userId === 'string' ? `boxdome-trailers:${payload.userId}` : '';
-  } catch {
-    return '';
-  }
-}
-
-function Library({ token, user, setUser, onDetails, refresh, tab, activity, onTrailer }) {
+function Library({ token, user, setUser, onDetails, refresh, tab }) {
   const [list, setList] = useState({});
   useEffect(() => {
-    if (!token || !Object.hasOwn(listNames, tab)) return;
+    if (!token || tab !== 'wishlist') return;
     const request = new AbortController();
     setList({});
-    api(tab, { token, signal: request.signal }).then(data => {
-      const items = data[tab === 'wishlist' ? 'wishlist' : 'watchLater'] || [];
+    api('wishlist', { token, signal: request.signal }).then(data => {
+      const items = data.wishlist || [];
       setList({ movies: items.map(item => ({ id: item.movieId, title: item.movieTitle, poster: item.movieImg })) });
     }).catch(error => {
       if (error.name !== 'AbortError') setList({ error: error.message });
@@ -149,15 +120,11 @@ function Library({ token, user, setUser, onDetails, refresh, tab, activity, onTr
   return <section className="wrap library">
     <div className="library-heading">
       <div className="library-symbol"><Aperture aria-hidden="true" /></div>
-      <h1>{libraryViews[tab]?.label || (user?.username ? `${user.username}’s library` : 'Your library')}</h1>
-      <p>{tab === 'history' ? 'Trailers opened on this browser.' : 'Manage your saved films and profile.'}</p>
+      <h1>{tab === 'profile' ? 'Profile' : 'Favorites'}</h1>
+      <p>{tab === 'profile' ? 'Update your account details and password.' : 'Find all the films you’ve saved.'}</p>
     </div>
-    {!tab && <div className="library-overview" aria-label="Library shortcuts">
-      {Object.entries(libraryViews).map(([key, { label, Glyph }]) => <a className="button quiet" key={key} href={`/library?view=${key}`}><Glyph aria-hidden="true" />{label}</a>)}
-    </div>}
-    {tab === 'profile' && <Profile token={token} user={user} onProfile={setUser} />}
-    {tab === 'history' && <Shelf id="history" title="Recently opened trailers" movies={activity} message="Trailers you open will appear here." onSelect={onTrailer} />}
-    {Object.hasOwn(listNames, tab) && <Shelf id={tab} title={listNames[tab]} movies={list.movies} message={list.error || (list.movies ? 'This list is empty.' : 'Loading your films…')} onSelect={movie => onDetails(movie, tab)} />}
+    {tab === 'profile' ? <Profile token={token} user={user} onProfile={setUser} /> :
+      <Shelf id="wishlist" title="Saved films" movies={list.movies} message={list.error || (list.movies ? 'You haven’t saved any films yet.' : 'Loading your films…')} onSelect={movie => onDetails(movie, 'wishlist')} />}
   </section>;
 }
 
@@ -169,12 +136,19 @@ export default function App() {
   const [refresh, setRefresh] = useState(0);
   const path = window.location.pathname;
   const libraryPage = ['/dashboard.html', '/library'].includes(path);
-  const requestedView = new URLSearchParams(window.location.search).get('view');
-  const tab = Object.hasOwn(libraryViews, requestedView) ? requestedView : '';
-  const activityKey = historyKey(token);
-  const [activity, setActivity] = useState(() => readHistory(historyKey(token)));
+  const tab = new URLSearchParams(window.location.search).get('view') === 'profile' ? 'profile' : 'wishlist';
+  const [section, setSection] = useState(() => window.location.hash);
   const [docked, setDocked] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
+
+  useEffect(() => {
+    const updateSection = () => setSection(window.location.hash);
+    window.addEventListener('hashchange', updateSection);
+    window.addEventListener('popstate', updateSection);
+    return () => {
+      window.removeEventListener('hashchange', updateSection);
+      window.removeEventListener('popstate', updateSection);
+    };
+  }, []);
 
   useEffect(() => {
     document.title = token
@@ -212,13 +186,6 @@ export default function App() {
   const showDetails = (movie, list) => setModal({ type: 'details', movie, list });
   const showTrailer = (movie) => setModal({ type: 'trailer', movie });
 
-  function recordTrailer(movie) {
-    if (!activityKey) return;
-    const next = [movie, ...readHistory(activityKey).filter(item => String(item.id) !== String(movie.id))].slice(0, 30);
-    try { localStorage.setItem(activityKey, JSON.stringify(next)); } catch { /* session history is still available */ }
-    setActivity(next);
-  }
-
   async function save(movie, list, session = token) {
     if (!session) { showAuth('login', { movie, list }); return; }
     try {
@@ -226,7 +193,7 @@ export default function App() {
         token: session, method: 'POST',
         body: { movieId: String(movie.id), movieTitle: movie.title, movieImg: movie.poster || '/boxdome.svg' },
       });
-      setStatus(`Added ${movie.title} to ${listNames[list].toLowerCase()}.`);
+      setStatus(`Added ${movie.title} to favorites.`);
       setRefresh(value => value + 1);
     } catch (error) { setStatus(error.message); }
   }
@@ -251,45 +218,42 @@ export default function App() {
   return <>
     <header className="cinema-header">
       <div className="wrap cinema-header-inner"><Brand /></div>
-      <button type="button" className={`nav-dot${docked ? ' on-side' : ''}`} aria-controls="cinema-nav" aria-expanded={menuOpen} aria-label={menuOpen ? 'Close navigation' : 'Open navigation'} onClick={() => setMenuOpen(open => !open)}>
-        {menuOpen ? <X aria-hidden="true" /> : <span aria-hidden="true" />}
-      </button>
-      <nav id="cinema-nav" className={`cinema-nav${token ? (libraryPage ? ' dashboard-dock' : ' home-dock') : ''}${docked ? ' is-docked' : ''}${menuOpen ? ' is-open' : ''}`} aria-label="Main navigation" onClick={() => setMenuOpen(false)} onKeyDown={event => {
-        if (event.key === 'Escape') { setMenuOpen(false); document.querySelector('.nav-dot')?.focus(); }
-      }}>
-        {!libraryPage && <a href={token ? '/home' : '/'} className="cinema-nav-item" aria-current={!libraryPage ? 'page' : undefined}><House aria-hidden="true" /><span>Home</span></a>}
+      <nav className={`cinema-nav${!token ? ' public-dock' : ''}${docked ? ' is-docked' : ''}`} aria-label="Main navigation">
+        <a href={token ? '/home' : '/'} className="cinema-nav-item" aria-current={!libraryPage && !section ? 'page' : undefined}><House aria-hidden="true" /><span>Home</span></a>
         {token ? libraryPage ? <>
-          <a href="/home" className="cinema-nav-item"><House aria-hidden="true" /><span>Home</span></a>
-          {Object.entries(libraryViews).map(([key, { label, Glyph }]) => <a className="cinema-nav-item" key={key} href={`/library?view=${key}`} aria-current={tab === key ? 'page' : undefined}><Glyph aria-hidden="true" /><span>{label}</span></a>)}
+          <a href="/library" className="cinema-nav-item" aria-current={tab === 'wishlist' ? 'page' : undefined}><Heart aria-hidden="true" /><span>Favorites</span></a>
+          <a href="/library?view=profile" className="cinema-nav-item" aria-current={tab === 'profile' ? 'page' : undefined}><UserRound aria-hidden="true" /><span>Profile</span></a>
           <button type="button" className="cinema-nav-item" onClick={logout}><LogOut aria-hidden="true" /><span>Log out</span></button>
         </> : <>
-          <a href="/home#browse" className="cinema-nav-item"><Clapperboard aria-hidden="true" /><span>Browse</span></a>
+          <a href="/home#browse" className="cinema-nav-item" aria-current={section ? 'location' : undefined}><Clapperboard aria-hidden="true" /><span>Browse</span></a>
           <a href="/library" className="cinema-nav-item"><Bookmark aria-hidden="true" /><span>Library</span></a>
+          <button type="button" className="cinema-nav-item" onClick={logout}><LogOut aria-hidden="true" /><span>Log out</span></button>
         </> : <>
-          <a href="#preview" className="cinema-nav-item"><Clapperboard aria-hidden="true" /><span>Preview</span></a>
-          <a href="#about" className="cinema-nav-item"><Info aria-hidden="true" /><span>About</span></a>
+          <a href="#preview" className="cinema-nav-item" aria-current={section === '#preview' ? 'location' : undefined}><Clapperboard aria-hidden="true" /><span>Preview</span></a>
+          <a href="#about" className="cinema-nav-item" aria-current={section === '#about' || section.startsWith('#story-') ? 'location' : undefined}><Info aria-hidden="true" /><span>About</span></a>
           <button type="button" className="cinema-nav-item" onClick={() => showAuth('login')}><LogIn aria-hidden="true" /><span>Log in</span></button>
+          <button type="button" className="cinema-nav-item" onClick={() => showAuth('signup')}><UserPlus aria-hidden="true" /><span>Sign up</span></button>
         </>}
       </nav>
     </header>
     <main>
       {!token ? <Landing onAuth={showAuth} onTrailer={showTrailer} /> : libraryPage ?
-        <Library token={token} user={user} setUser={setUser} onDetails={showDetails} refresh={refresh} tab={tab} activity={activity} onTrailer={showTrailer} /> :
+        <Library token={token} user={user} setUser={setUser} onDetails={showDetails} refresh={refresh} tab={tab} /> :
         <Discovery onDetails={showDetails} onTrailer={showTrailer} />}
     </main>
     <Footer />
     {status && <aside className="notice"><p role="status">{status}</p><button type="button" className="icon-button" onClick={() => setStatus('')} aria-label="Dismiss message">×</button></aside>}
     {modal && <Dialog title={modal.type === 'auth' ? (modal.mode === 'login' ? 'Log in' : 'Create your account') : modal.movie.title} onClose={() => setModal(null)} wide={modal.type === 'trailer'}>
       {modal.type === 'auth' && <AuthForm key={modal.mode} mode={modal.mode} setMode={mode => showAuth(mode, modal.pending)} onSession={sessionStarted} />}
-      {modal.type === 'trailer' && <Trailer key={modal.movie.id} movie={modal.movie} onAvailable={recordTrailer} />}
+      {modal.type === 'trailer' && <Trailer key={modal.movie.id} movie={modal.movie} />}
       {modal.type === 'details' && <div className="stack">
         {modal.movie.poster && <img className="detail-poster" src={modal.movie.poster} alt="" />}
         {modal.movie.description && <p>{modal.movie.description}</p>}
         <div className="actions">
           <button className="button primary" onClick={() => showTrailer(modal.movie)}><Icon name="play" /> Watch trailer</button>
-          {modal.list ? <button className="button quiet" onClick={() => remove(modal.movie, modal.list)}>Remove from {listNames[modal.list].toLowerCase()}</button> : <>
+          {modal.list ? <button className="button quiet" onClick={() => remove(modal.movie, modal.list)}>Remove from favorites</button> : <>
             <button className="button quiet" onClick={() => save(modal.movie, 'wishlist')}>Add to favorites</button>
-            <button className="button quiet" onClick={() => save(modal.movie, 'watchlater')}>Watch later</button>
+            
           </>}
           <a className="button quiet" href={`https://www.themoviedb.org/movie/${encodeURIComponent(modal.movie.id)}`} target="_blank" rel="noreferrer">View on TMDB <Icon name="external" /></a>
         </div>

@@ -144,7 +144,7 @@ export default function Landing({ onAuth, onTrailer }) {
         <p>Discover movies, watch trailers, and build your watchlist.</p>
         <div className="actions">
           <a className="button primary screen-enter" href="#about" onClick={enter}>Explore the experience <ArrowUpRight aria-hidden="true" /></a>
-          <a className="button quiet" href="#preview">Browse trailers <ArrowUpRight aria-hidden="true" /></a>
+          <button className="button quiet" onClick={() => onAuth('signup')}>Create an account <ArrowUpRight aria-hidden="true" /></button>
         </div>
       </div>
       {films.length > 1 && <div className="opening-reel"><span>{hero?.title}</span><div>{films.map((film, index) => <button type="button" key={film.id} aria-pressed={heroIndex === index} aria-label={`Feature ${film.title}`} onClick={() => { setHeroIndex(index); setPaused(true); }} />)}</div><button type="button" className="reel-pause" onClick={() => setPaused(value => !value)}>{paused ? 'Resume' : 'Pause'}</button></div>}

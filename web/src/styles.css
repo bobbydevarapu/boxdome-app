@@ -654,3 +654,22 @@ footer { background: #130f0f; }
 @keyframes intro-aperture { from { transform: rotate(-160deg) scale(.5); opacity: 0; } to { transform: rotate(200deg) scale(1); opacity: 1; } }
 @keyframes intro-screen { 0%, 78% { opacity: 1; } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .brand-intro { display: none; } }
+
+/* Always-visible navigation, with the active destination tracked across views. */
+.cinema-nav { --dock-items: 4; width: calc(var(--step) * var(--dock-items) + .65rem); }
+.cinema-nav.public-dock { --dock-items: 5; }
+.cinema-nav-item:nth-child(5) { --i: 4; }
+.cinema-nav .cinema-nav-item[aria-current] { color: #201417; background: #fff1e9; }
+@media (min-width: 960px) {
+  .cinema-nav.is-docked, .cinema-nav.is-docked:not(.is-open) { height: calc(var(--dock-items) * 3.3rem + .6rem); }
+}
+@media (max-width: 740px) {
+  .cinema-nav, .cinema-nav.is-docked:not(.is-open) {
+    --step: min(5rem, 17vw); top: auto; bottom: max(.55rem, env(safe-area-inset-bottom));
+    height: 3.9rem; visibility: visible; opacity: 1; pointer-events: auto; transform: translateX(-50%);
+  }
+  .cinema-nav .cinema-nav-item { height: 3.2rem; gap: .15rem; border-radius: .8rem; }
+  .cinema-nav .cinema-nav-item[aria-current] { background: transparent; color: #fff1e9; }
+  .cinema-nav .cinema-nav-item[aria-current] svg { box-sizing: content-box; padding: .36rem; border-radius: 50%; color: #201417; background: #fff1e9; }
+  footer .footer-inner { padding-bottom: calc(5rem + env(safe-area-inset-bottom)); }
+}
