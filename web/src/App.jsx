@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { api, catalog, getMovies, getTrailer } from './api';
-import { Aperture, Bookmark, Clapperboard, House, Info, LogIn, LogOut, Menu, X } from 'lucide-react';
+import { Aperture, Bookmark, Clapperboard, House, Info, LogIn, LogOut, X, Clock3, UserRound, Search } from 'lucide-react';
 import Landing, { Loading } from './Landing.jsx';
 import { Scene, Shelf } from './Scene.jsx';
 import { Icon } from './Icon.jsx';
@@ -34,7 +34,7 @@ function Trailer({ movie }) {
   }, [movie.id]);
   if (result.loading) return <Loading>Finding a trailer…</Loading>;
   if (!result.key) return <p role="status">{result.error || 'No trailer is available for this film.'}</p>;
-  return <iframe className="trailer" title={`${movie.title} trailer`} src={`https://www.youtube-nocookie.com/embed/${result.key}?autoplay=1`} allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen />;
+  return <div className="trailer-player"><iframe className="trailer" title={`${movie.title} trailer`} src={`https://www.youtube-nocookie.com/embed/${result.key}?autoplay=1`} allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen /><a className="trailer-external" href={`https://www.youtube.com/watch?v=${result.key}`} target="_blank" rel="noreferrer">Open on YouTube <Icon name="external" /></a></div>;
 }
 
 function Discovery({ onDetails, onTrailer }) {
@@ -79,6 +79,7 @@ function Discovery({ onDetails, onTrailer }) {
     {!sections.now && <Loading>Loading featured films…</Loading>}
     <Scene movies={sections.now?.movies?.filter(movie => movie.backdrop && movie.poster).slice(0, 5) || []} onTrailer={onTrailer} onDetails={onDetails} />
     <div className="wrap discovery" id="browse">
+      <div className="discover-title"><h2>Browse movies</h2><a className="button quiet" href="/library"><Bookmark aria-hidden="true" /> My library</a></div>
       <div className="discover-bar">
         <form className="search" onSubmit={submitSearch} role="search">
           <label htmlFor="movie-search" className="visually-hidden">Movie title</label>
@@ -86,7 +87,7 @@ function Discovery({ onDetails, onTrailer }) {
             setQuery(event.target.value);
             if (!event.target.value.trim()) setSearch('');
           }} />
-          <button className="button primary">Search</button>
+          <button className="button primary"><Search aria-hidden="true" /> Search</button>
         </form>
         <nav className="categories" aria-label="Movie categories">
           {catalog.map(([id, title]) => <a key={id} href={`#${id}`}>{title}</a>)}
@@ -104,6 +105,7 @@ const listNames = { wishlist: 'Favorites', watchlater: 'Watch later' };
 function Library({ token, user, setUser, onAuth, onDetails, refresh }) {
   const [tab, setTab] = useState('wishlist');
   const [list, setList] = useState({});
+  const libraryIcons = { wishlist: Bookmark, watchlater: Clock3, profile: UserRound };
   useEffect(() => {
     if (!token || tab === 'profile') return;
     const request = new AbortController();
@@ -118,11 +120,13 @@ function Library({ token, user, setUser, onAuth, onDetails, refresh }) {
   }, [token, tab, refresh]);
 
   return <section className="wrap library">
-    <div className="library-heading"><h1>{user?.username ? `${user.username}’s library` : 'Your library'}</h1><p>Manage your favorite films, watch-later list, and profile.</p></div>
+    <div className="library-heading"><div className="library-symbol"><Aperture aria-hidden="true" /></div><h1>{user?.username ? `${user.username}’s library` : 'Your library'}</h1><p>Manage your favorite films, watch-later list, and profile.</p></div>
     {!token ? <div className="panel empty-state"><p>Log in to access your saved films and profile.</p><button className="button primary" onClick={() => onAuth('login')}>Log in</button></div> : <>
-      <nav className="categories library-tabs" aria-label="Library views">
-        {Object.entries({ ...listNames, profile: 'Profile' }).map(([key, label]) =>
-          <button key={key} aria-pressed={tab === key} onClick={() => setTab(key)}>{label}</button>)}
+      <nav className="library-tabs" aria-label="Library views">
+        {Object.entries({ ...listNames, profile: 'Profile' }).map(([key, label]) => {
+          const Glyph = libraryIcons[key];
+          return <button key={key} aria-pressed={tab === key} onClick={() => setTab(key)}><Glyph aria-hidden="true" />{label}</button>;
+        })}
       </nav>
       {tab === 'profile' ? <Profile token={token} user={user} onProfile={setUser} /> :
         <Shelf id={tab} title={listNames[tab]} movies={list.movies} message={list.error || (list.movies ? 'This list is empty.' : 'Loading your films…')} onSelect={movie => onDetails(movie, tab)} />}
@@ -208,12 +212,13 @@ export default function App() {
 
   return <>
     <header className="cinema-header">
-      <div className="wrap cinema-header-inner"><Brand />
-        <button type="button" className="mobile-menu-toggle" aria-controls="cinema-nav" aria-expanded={menuOpen || docked} onClick={() => setMenuOpen(open => !open)}>
-          {menuOpen ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}<span>{menuOpen ? 'Close' : 'Menu'}</span>
-        </button>
-      </div>
-      <nav id="cinema-nav" className={`cinema-nav${docked ? ' is-docked' : ''}${menuOpen ? ' is-open' : ''}`} aria-label="Main navigation" onClick={() => setMenuOpen(false)}>
+      <div className="wrap cinema-header-inner"><Brand /></div>
+      <button type="button" className={`nav-dot${docked ? ' on-side' : ''}`} aria-controls="cinema-nav" aria-expanded={menuOpen} aria-label={menuOpen ? 'Close navigation' : 'Open navigation'} onClick={() => setMenuOpen(open => !open)}>
+        {menuOpen ? <X aria-hidden="true" /> : <span aria-hidden="true" />}
+      </button>
+      <nav id="cinema-nav" className={`cinema-nav${docked ? ' is-docked' : ''}${menuOpen ? ' is-open' : ''}`} aria-label="Main navigation" onClick={() => setMenuOpen(false)} onKeyDown={event => {
+        if (event.key === 'Escape') { setMenuOpen(false); document.querySelector('.nav-dot')?.focus(); }
+      }}>
         <a href={token ? '/home' : '/'} className="cinema-nav-item" aria-current={!libraryPage ? 'page' : undefined}><House aria-hidden="true" /><span>Home</span></a>
         {token ? <>
           <a href="/home#browse" className="cinema-nav-item"><Clapperboard aria-hidden="true" /><span>Browse</span></a>
@@ -227,7 +232,7 @@ export default function App() {
       </nav>
     </header>
     <main>
-      {!token ? <Landing onAuth={showAuth} Trailer={Trailer} /> : libraryPage ?
+      {!token ? <Landing onAuth={showAuth} onTrailer={showTrailer} /> : libraryPage ?
         <Library token={token} user={user} setUser={setUser} onAuth={showAuth} onDetails={showDetails} refresh={refresh} /> :
         <Discovery onDetails={showDetails} onTrailer={showTrailer} />}
     </main>

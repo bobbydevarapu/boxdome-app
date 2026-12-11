@@ -11,7 +11,8 @@ function tilt(event) {
 
 export function Scene({ movies, onTrailer, onDetails }) {
   const [index, setIndex] = useState(0);
-  const movie = movies[index % movies.length];
+  const activeIndex = movies.length ? index % movies.length : 0;
+  const movie = movies[activeIndex];
   const move = (delta) => setIndex(current => (current + delta + movies.length) % movies.length);
   const resetTilt = (event) => {
     event.currentTarget.style.removeProperty('--turn-x');
@@ -41,7 +42,7 @@ export function Scene({ movies, onTrailer, onDetails }) {
           <div className="projection-volume">
             <div className="projection-orbit" />
             {movie ? movies.map((item, i) => {
-              const difference = (i - index + movies.length) % movies.length;
+              const difference = (i - activeIndex + movies.length) % movies.length;
               const position = difference === 0 ? 'active' : difference === 1 ? 'next' : difference === movies.length - 1 ? 'previous' : 'outside';
               return <div key={item.id} className={`projection-card ${position}`}>
                 {item.poster ? <img src={item.poster} alt="" loading={position === 'outside' ? 'lazy' : 'eager'} /> : <div className="art-placeholder">{item.title}</div>}
@@ -53,8 +54,10 @@ export function Scene({ movies, onTrailer, onDetails }) {
 
       {movies.length > 1 && <div className="scene-controls wrap" aria-label="Featured movie controls">
         <button className="icon-button" onClick={() => move(-1)} aria-label="Previous featured movie"><Icon name="back" /></button>
-        <div className="scene-progress">
-          {movies.map((item, i) => <button key={item.id} onClick={() => setIndex(i)} aria-label={`Feature ${item.title}`} aria-current={i === index ? 'true' : undefined} />)}
+        <div className="scene-progress feature-reel">
+          {movies.map((item, i) => <button key={item.id} onClick={() => setIndex(i)} aria-label={`Feature ${item.title}`} aria-current={i === activeIndex ? 'true' : undefined}>
+            <img src={item.poster} alt="" loading="lazy" />
+          </button>)}
         </div>
         <button className="icon-button" onClick={() => move(1)} aria-label="Next featured movie"><Icon name="next" /></button>
       </div>}
