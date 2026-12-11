@@ -409,3 +409,76 @@ footer { background: #130f0f; }
   .primary:hover svg, .premiere-frame:hover { translate: none; }
   .cinema-feature:hover img { scale: none; }
 }
+
+/* Scroll-linked public theater */
+.screen-opening {
+  position: relative; isolation: isolate; display: grid; place-items: center; overflow: clip;
+  min-height: calc(100svh - 5.5rem); padding-block: 2.75rem 5rem; text-align: center;
+  background: radial-gradient(ellipse at 48% 65%, #4b241a, #110c0d 58%, #090909 80%);
+}
+.screen-opening-art {
+  position: absolute; z-index: -2; inset: 0; width: 100%; height: 100%; object-fit: cover;
+  animation: theater-fade 1050ms var(--cinema-ease) both;
+}
+.screen-opening::after {
+  content: ''; position: absolute; z-index: -1; inset: 0;
+  background: linear-gradient(0deg, #0c0b0b, transparent 74%), radial-gradient(ellipse, #09090bb5 12%, #09090b55 63%, #09090be8 100%);
+}
+.screen-opening-content { animation: premiere-copy 850ms var(--cinema-ease) both; }
+.screen-opening h1 {
+  font: 700 clamp(5.2rem, 17vw, 15rem)/.76 var(--display); letter-spacing: -.035em;
+  text-shadow: 0 .13em .65em #000b;
+}
+.screen-opening h1 span { color: var(--accent); }
+.screen-opening p { margin: 1.6rem auto 1.35rem; max-width: 35ch; color: #fff3e7; }
+.screen-opening .actions { justify-content: center; }
+.screen-enter { padding-inline: 1.35rem; }
+.screen-opening svg { width: 1.05rem; height: 1.05rem; }
+@keyframes theater-fade { from { opacity: 0; scale: 1.08; } to { opacity: .65; scale: 1; } }
+
+.cinema-journey {
+  position: relative; isolation: isolate; border-block: 1px solid #ffffff1f;
+  --journey-scale: 1; --journey-shift: 0%;
+}
+.journey-stage {
+  position: sticky; top: 0; height: 100svh; margin-bottom: -100svh; overflow: clip; z-index: -1;
+  background: radial-gradient(ellipse at 68% 50%, #5c2d20, #171014 57%, #0d0b0c 81%);
+}
+.journey-stage::after {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(90deg, #0b0a0a 8%, #0b0a0ae0 29%, #0b0a0a35 80%),
+    linear-gradient(0deg, #0b0a0a9e, transparent 55%);
+}
+.journey-projection { position: absolute; inset: 0; overflow: hidden; }
+.journey-projection img {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 65% 50%;
+  opacity: 0; transform: translateY(var(--journey-shift)) scale(var(--journey-scale)); transition: opacity 650ms var(--cinema-ease);
+}
+.journey-projection img.is-current { opacity: .85; }
+.journey-meter { position: absolute; z-index: 1; top: 52%; right: clamp(.5rem, 3vw, 3rem); display: flex; flex-direction: column; gap: .45rem; }
+.journey-meter i, .journey-meter span { width: 3px; height: 1.45rem; border-radius: 2px; background: #fff6; }
+.journey-meter span { position: absolute; inset: 0 0 auto; background: var(--accent); transform: translateY(calc(var(--chapter) * 1.9rem)); transition: transform 350ms var(--cinema-ease); }
+.journey-chapter { display: flex; align-items: center; min-height: 95svh; padding: 5rem 1.2rem 5rem 0; }
+.journey-copy { max-width: 33rem; }
+.journey-copy > svg { width: 2rem; height: 2rem; color: var(--accent); }
+.journey-copy h2, .theater-preview h2 { margin: .55rem 0 .85rem; font: 700 clamp(3.15rem, 8vw, 7rem)/.88 var(--display); letter-spacing: -.025em; }
+.journey-copy p { max-width: 28ch; margin-bottom: 1rem; color: var(--muted); }
+.journey-copy .button svg { width: 1rem; }
+.theater-preview .premiere-layout { padding-block: clamp(2rem, 6vw, 6rem) 1rem; }
+@media (max-width: 740px) {
+  .screen-opening { min-height: calc(100svh - 4.25rem); }
+  .journey-chapter { min-height: 75svh; align-items: end; padding-bottom: max(5.5rem, 12vh); }
+  .journey-stage::after { background: linear-gradient(0deg,#0b0a0a 14%,#0b0a0a8f 60%,#0b0a0a10); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .journey-copy { animation: section-enter linear both; animation-timeline: view(); animation-range: entry 0% entry 85%; }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .screen-opening-art, .screen-opening-content { animation: none; }
+  .screen-opening-art { opacity: .65; }
+  .journey-projection img, .journey-meter span { transition: none; }
+  .journey-projection img { transform: none; }
+  .journey-chapter { min-height: min(70svh, 34rem); }
+}
