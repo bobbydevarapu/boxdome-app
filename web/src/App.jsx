@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { api, catalog, getMovies, getTrailer } from './api';
 import { Aperture, Bookmark, Clapperboard, House, Info, LogIn, LogOut, UserPlus, UserRound, Search, Heart, X, Menu } from 'lucide-react';
 import Landing, { Loading } from './Landing.jsx';
@@ -138,6 +138,8 @@ export default function App() {
   const libraryPage = ['/dashboard.html', '/library'].includes(path);
   const tab = new URLSearchParams(window.location.search).get('view') === 'profile' ? 'profile' : 'wishlist';
   const [section, setSection] = useState('top');
+  const destination = useRef('');
+  const destinationTimer = useRef(0);
   const [docked, setDocked] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -153,7 +155,7 @@ export default function App() {
         const element = document.getElementById(id);
         if (element && element.getBoundingClientRect().top <= line) current = id;
       }
-      setSection(current);
+      setSection(destination.current || current);
       setDocked(window.scrollY > 150);
     }
 
@@ -161,14 +163,28 @@ export default function App() {
       if (!frame) frame = requestAnimationFrame(update);
     }
 
+    function completeNavigation() {
+      if (!destination.current) return;
+      destination.current = '';
+      clearTimeout(destinationTimer.current);
+      schedule();
+    }
+
     update();
     const events = ['scroll', 'resize', 'hashchange', 'popstate'];
     events.forEach(event => window.addEventListener(event, schedule, { passive: true }));
+    window.addEventListener('scrollend', completeNavigation);
+    window.addEventListener('wheel', completeNavigation, { passive: true });
+    window.addEventListener('touchstart', completeNavigation, { passive: true });
     const resize = new ResizeObserver(schedule);
     const main = document.querySelector('main');
     if (main) resize.observe(main);
     return () => {
       events.forEach(event => window.removeEventListener(event, schedule));
+      window.removeEventListener('scrollend', completeNavigation);
+      window.removeEventListener('wheel', completeNavigation);
+      window.removeEventListener('touchstart', completeNavigation);
+      clearTimeout(destinationTimer.current);
       resize.disconnect();
       cancelAnimationFrame(frame);
     };
@@ -246,7 +262,19 @@ export default function App() {
         </>}
       </button>
       <nav id="main-dock" className={`cinema-nav${!token ? ' public-dock' : ''}${docked ? ' is-docked' : ''}${menuOpen ? ' is-open' : ''}`} aria-label="Main navigation" onClick={event => {
-        if (event.target.closest('a, button')) setMenuOpen(false);
+        const control = event.target.closest('a, button');
+        if (!control) return;
+        setMenuOpen(false);
+        if (!control.hash || control.pathname !== path || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        const id = control.hash.slice(1);
+        if (!document.getElementById(id)) return;
+        destination.current = id;
+        setSection(id);
+        clearTimeout(destinationTimer.current);
+        destinationTimer.current = setTimeout(() => {
+          destination.current = '';
+          window.dispatchEvent(new Event('scroll'));
+        }, 1300);
       }} onKeyDown={event => {
         if (event.key === 'Escape' && menuOpen) { setMenuOpen(false); document.querySelector('.mobile-dock-toggle')?.focus(); }
       }}>

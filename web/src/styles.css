@@ -763,3 +763,38 @@ footer { background: #130f0f; }
   .discover-bar .categories { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-inline: contain; padding-bottom: .35rem; }
   .discover-bar .categories a { flex: none; white-space: nowrap; font-size: .8rem; padding-inline: .55rem; }
 }
+
+@media (max-width: 740px) {
+  .cinema-nav:not(.is-docked), .cinema-nav:not(.is-docked).is-open {
+    bottom: auto;
+    grid-auto-rows: 2.75rem;
+    gap: .15rem;
+    align-content: start;
+    max-height: calc(100dvh - 5rem);
+    overflow-y: auto;
+  }
+  .cinema-nav:not(.is-docked) .cinema-nav-item {
+    height: 100%;
+    font-size: .84rem;
+  }
+  .cinema-nav.is-docked .cinema-nav-item {
+    transition: background-color 180ms ease, color 180ms ease;
+  }
+  footer .footer-inner {
+    padding-bottom: calc(4.6rem + env(safe-area-inset-bottom));
+  }
+  body:has(.cinema-nav.is-docked.is-open) footer .footer-inner {
+    padding-bottom: calc(7.95rem + env(safe-area-inset-bottom));
+  }
+  .scene h1, .screen-opening h1, .discover-title h2, .journey-copy h2, .theater-preview h2 {
+    font-family: Inter, system-ui, sans-serif;
+    font-weight: 700;
+    letter-spacing: -.04em;
+    line-height: 1.08;
+    text-wrap: balance;
+  }
+  .scene h1, .screen-opening h1 { font-size: clamp(2rem, 8.5vw, 3.45rem); }
+  .journey-copy h2, .theater-preview h2 { font-size: clamp(1.8rem, 7vw, 2.9rem); }
+  .discover-title h2 { font-size: clamp(1.65rem, 6.5vw, 2.45rem); }
+  .screen-opening .screen-opening-content p { max-width: 27ch; line-height: 1.4; }
+  .scene-inner .scene-content { paddin
