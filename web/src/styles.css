@@ -797,4 +797,14 @@ footer { background: #130f0f; }
   .journey-copy h2, .theater-preview h2 { font-size: clamp(1.8rem, 7vw, 2.9rem); }
   .discover-title h2 { font-size: clamp(1.65rem, 6.5vw, 2.45rem); }
   .screen-opening .screen-opening-content p { max-width: 27ch; line-height: 1.4; }
-  .scene-inner .scene-content { paddin
+  .scene-inner .scene-content { padding-block: clamp(1.6rem, 8vw, 3.5rem) .8rem; }
+  .scene .scene-summary { -webkit-line-clamp: 2; line-height: 1.45; }
+  .screen-opening { min-height: min(34rem, calc(100svh - 4.25rem)); }
+  .journey-chapter .journey-copy p { max-width: 26ch; margin-bottom: .7rem; line-height: 1.45; }
+  .discovery { padding-block: 1.1rem 1.75rem; }
+  .discover-bar { margin-bottom: .8rem; }
+  .shelf { padding-block: .95rem; }
+}
+@media (max-width: 740px) and (prefers-reduced-motion: reduce) {
+  .cinema-nav.is-docked .cinema-nav-item { transition: none; }
+}
