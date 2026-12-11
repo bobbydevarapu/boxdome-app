@@ -560,3 +560,69 @@ footer { background: #130f0f; }
   .scene-progress.feature-reel button[aria-current], .scene-progress.feature-reel button:hover { translate: none; }
   .reel-pause { display: none; }
 }
+
+/* Film-led opening, alternating chapters and glass controls */
+.screen-opening h1 { font-size: clamp(3.35rem, 8.6vw, 8.25rem); letter-spacing: -.035em; }
+.screen-opening-content { padding-bottom: 1rem; }
+.screen-opening .actions { gap: .55rem; }
+.button.primary, .button.quiet, .button.primary:hover, .button.quiet:hover {
+  border-radius: .5rem; background: transparent; box-shadow: none;
+}
+.button.primary { border-color: #ffba9699; color: #ffd2ba; }
+.button.quiet { border-color: #fff5e84d; color: var(--ink); }
+.button.primary:hover, .button.primary:focus-visible { background: #ffba961a; border-color: #ffd2ba; }
+.button.quiet:hover, .button.quiet:focus-visible { background: #fff5e81a; }
+.screen-opening .button, .journey-copy .button, .cinema-finale .button { backdrop-filter: blur(9px); }
+.screen-opening .button svg, .journey-copy .button svg, .cinema-finale .button svg { margin-inline-start: .35rem; flex: none; }
+
+@media (min-width: 741px) {
+  .journey-projection img {
+    width: 64%; opacity: 0; mask-image: linear-gradient(90deg,#000 70%,transparent);
+  }
+  .journey-projection img:nth-child(even) {
+    inset-inline: auto 0; mask-image: linear-gradient(270deg,#000 70%,transparent);
+  }
+  .journey-stage::after { background: linear-gradient(0deg,#0b0a0abf,transparent 37%); }
+  .journey-chapter:nth-child(odd) { justify-content: flex-end; }
+  .journey-copy { width: min(45%, 30rem); }
+  .orbital-scope { left: 30%; transition: left 650ms var(--cinema-ease); }
+  .side-1 .orbital-scope { left: 70%; }
+}
+.journey-stage { pointer-events: none; }
+.journey-meter {
+  pointer-events: auto; top: auto; bottom: clamp(4.75rem, 9vh, 6rem); right: auto; left: 50%;
+  translate: -50% 0; flex-direction: row; align-items: center; gap: .15rem; padding: .18rem .4rem;
+  background: #171419c9; border: 1px solid #ffffff3a; border-radius: 99px; backdrop-filter: blur(10px);
+}
+.journey-meter a { display: grid; place-items: center; width: 2.15rem; height: 2.05rem; }
+.journey-meter a::before { content: ''; width: .45rem; height: .45rem; border-radius: 99px; background: #c4bcb9; transition: width 260ms var(--cinema-ease), background 180ms; }
+.journey-meter a:hover::before, .journey-meter a[aria-current]::before { width: 1rem; background: var(--accent); }
+
+@media (min-width: 960px) {
+  .nav-dot.on-side { display: none; }
+  .cinema-nav.is-docked, .cinema-nav.is-docked:not(.is-open) {
+    left: calc(100% - 1.15rem); width: 3.8rem; height: 13.8rem; transform: translate(-100%, -50%);
+    visibility: visible; opacity: 1; background: #17161bdb; border-color: #ffffff2b;
+  }
+  .cinema-nav.is-docked .cinema-nav-item { width: 3.1rem; height: 3.1rem; border-radius: 50%; transform: translateY(calc(var(--i) * 3.3rem)); }
+  .cinema-nav.is-docked .cinema-nav-item svg { width: 1.3rem; height: 1.3rem; transition: scale 210ms var(--cinema-ease); }
+  .cinema-nav.is-docked .cinema-nav-item:hover svg, .cinema-nav.is-docked .cinema-nav-item:focus-visible svg { scale: 1.19; }
+  .cinema-nav.is-docked .cinema-nav-item[aria-current] { background: #ffd2ba; color: #241617; }
+  .cinema-nav.is-docked .cinema-nav-item span {
+    position: absolute; right: calc(100% + .6rem); border-radius: 99px; padding: .3rem .7rem;
+    background: #17161b; color: var(--ink); opacity: 0; translate: 4px; pointer-events: none;
+    transition: translate 170ms, opacity 170ms;
+  }
+  .cinema-nav.is-docked .cinema-nav-item:hover span, .cinema-nav.is-docked .cinema-nav-item:focus-visible span { opacity: 1; translate: 0; }
+}
+.footer-inner { justify-content: space-between; }
+.footer-inner nav { gap: .45rem; }
+.footer-inner nav a { justify-content: center; padding: 0; width: 2.75rem; min-height: 2.75rem; border-radius: 50%; }
+.footer-inner nav a svg { width: 1.15rem; height: 1.15rem; margin: 0; color: currentColor; }
+.footer-monogram { font: 700 1.25rem/1 var(--display); letter-spacing: -.045em; }
+.footer-in { font-size: 1rem; font-weight: 800; line-height: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .orbital-scope, .journey-meter a::before, .cinema-nav.is-docked .cinema-nav-item svg, .cinema-nav.is-docked .cinema-nav-item span { transition: none; }
+}
+.journey-chapters { pointer-events: none; }
+.journey-copy { pointer-events: auto; }

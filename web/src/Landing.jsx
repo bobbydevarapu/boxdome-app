@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Aperture, ArrowRight, Bookmark, Clapperboard, Play, Search } from 'lucide-react';
+import { Aperture, ArrowRight, ArrowUpRight, Bookmark, Clapperboard, Play, Search } from 'lucide-react';
 import { getMovies } from './api';
 
 const chapters = [
@@ -11,7 +11,6 @@ const chapters = [
 function CinemaJourney({ films, onAuth }) {
   const sequence = useRef(null);
   const [chapter, setChapter] = useState(0);
-  const film = films[chapter % films.length];
 
   useEffect(() => {
     const section = sequence.current;
@@ -45,23 +44,22 @@ function CinemaJourney({ films, onAuth }) {
     };
   }, []);
 
-  return <section id="about" className="cinema-journey" ref={sequence} aria-label="Explore BoxDome">
-    <div className="journey-stage" aria-hidden="true">
-      <div className="journey-projection">
+  return <section id="about" className={`cinema-journey side-${chapter % 2}`} ref={sequence} aria-label="Explore BoxDome">
+    <div className="journey-stage">
+      <div className="journey-projection" aria-hidden="true">
         {chapters.map((item, index) => films[index] && <img key={films[index].id} src={films[index].backdrop} alt="" loading="lazy" className={index === chapter ? 'is-current' : ''} />)}
       </div>
-      <div className="orbital-scope"><i /><i /><i /></div>
-      <div className="journey-meter">
-        {chapters.map(item => <i key={item.title} />)}
-        <span style={{ '--chapter': chapter }} />
-      </div>
+      <div className="orbital-scope" aria-hidden="true"><i /><i /><i /></div>
+      <nav className="journey-meter" aria-label="Story chapters">
+        {chapters.map((item, index) => <a key={item.title} href={`#story-${index + 1}`} aria-label={item.title} aria-current={index === chapter ? 'step' : undefined} />)}
+      </nav>
     </div>
     <div className="wrap journey-chapters">
-      {chapters.map(({title, text, Icon}, index) => <article key={title} className="journey-chapter">
+      {chapters.map(({title, text, Icon}, index) => <article key={title} className="journey-chapter" id={`story-${index + 1}`}>
         <div className="journey-copy">
           <Icon aria-hidden="true" /><h2>{title}</h2><p>{text}</p>
-          {index === chapter && film && <div className="chapter-film"><img src={film.poster || film.backdrop} alt="" /><span>{film.title}</span></div>}
-          {index === 1 && <a className="button quiet" href="#preview">Explore trailers</a>}
+          {films[index] && <div className="chapter-film"><img src={films[index].poster || films[index].backdrop} alt="" loading="lazy" /><span>{films[index].title}</span></div>}
+          {index === 1 && <a className="button quiet" href="#preview">Explore trailers <ArrowUpRight aria-hidden="true" /></a>}
           {index === 2 && <button className="button primary" onClick={() => onAuth('signup')}>Create an account <ArrowRight aria-hidden="true" /></button>}
         </div>
       </article>)}
@@ -119,11 +117,11 @@ export default function Landing({ onAuth, onTrailer }) {
       {hero && <img key={hero.id} className="screen-opening-art" src={hero.backdrop} alt="" fetchPriority="high" />}
       {opening && <div className="scope-loader" role="status"><Aperture aria-hidden="true" /><span className="visually-hidden">Opening BoxDome</span></div>}
       <div className="screen-opening-content wrap">
-        <h1 id="premiere-title"><a href="#about" onClick={enter}><Aperture aria-hidden="true" />Box<span>Dome</span></a></h1>
-        <p>Every great movie night starts with a good pick.</p>
+        <h1 id="premiere-title">Find your next<br />favorite film.</h1>
+        <p>Discover movies, watch trailers, and build your watchlist.</p>
         <div className="actions">
-          <a className="button primary screen-enter" href="#about" onClick={enter}><Play aria-hidden="true" /> Enter BoxDome</a>
-          <a className="button quiet" href="#preview">Skip to trailers <ArrowRight aria-hidden="true" /></a>
+          <a className="button primary screen-enter" href="#about" onClick={enter}>Explore the experience <ArrowUpRight aria-hidden="true" /></a>
+          <a className="button quiet" href="#preview">Browse trailers <ArrowUpRight aria-hidden="true" /></a>
         </div>
       </div>
       {films.length > 1 && <div className="opening-reel"><span>{hero?.title}</span><div>{films.map((film, index) => <button type="button" key={film.id} aria-pressed={heroIndex === index} aria-label={`Feature ${film.title}`} onClick={() => { setHeroIndex(index); setPaused(true); }} />)}</div><button type="button" className="reel-pause" onClick={() => setPaused(value => !value)}>{paused ? 'Resume' : 'Pause'}</button></div>}
