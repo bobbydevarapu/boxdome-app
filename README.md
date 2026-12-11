@@ -60,7 +60,7 @@ npm start
 
 ## Uploads
 
-Uploaded profile images are written to the `uploads/` folder and served at `/uploads`.
+New profile images are stored on the user record in MongoDB. Upload a JPEG, PNG, or WebP image up to 1 MB. Existing `/uploads` links can still be served while their original files exist.
 
 ## Deployment
 
@@ -68,7 +68,7 @@ This project is deployed to Render at:
 
 https://boxdome-app.onrender.com
 
-If you deploy to Render (or similar), be sure to set the environment variables listed above in the service settings and add a persistent disk or S3 if you want to keep uploaded files between deploys.
+If you deploy to Render (or similar), be sure to set the environment variables listed above in the service settings.
 
 ## Notes
 

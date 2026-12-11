@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { api, catalog, getMovies, getTrailer } from './api';
-import { Aperture, Bookmark, Clapperboard, House, Info, LogIn, LogOut, UserPlus, UserRound, Search, Heart, X } from 'lucide-react';
+import { Aperture, Bookmark, Clapperboard, House, Info, LogIn, LogOut, UserPlus, UserRound, Search, Heart, X, Menu } from 'lucide-react';
 import Landing, { Loading } from './Landing.jsx';
 import { Scene, Shelf } from './Scene.jsx';
 import { Icon } from './Icon.jsx';
@@ -81,11 +81,11 @@ function Discovery({ onDetails, onTrailer }) {
     {!sections.now && <Loading>Loading featured films…</Loading>}
     <Scene movies={sections.now?.movies?.filter(movie => movie.backdrop && movie.poster).slice(0, 5) || []} onTrailer={onTrailer} onDetails={onDetails} />
     <div className="wrap discovery" id="browse">
-      <div className="discover-title"><h2>Browse movies</h2><a className="button quiet" href="/library"><Bookmark aria-hidden="true" /> My library</a></div>
+      <div className="discover-title"><h2>Browse movies</h2></div>
       <div className="discover-bar">
         <form className="search" onSubmit={submitSearch} role="search">
           <label htmlFor="movie-search" className="visually-hidden">Movie title</label>
-          <input id="movie-search" type="search" value={query} placeholder="Search for a movie" onChange={event => {
+          <input id="movie-search" type="search" value={query} placeholder="Search movies" onChange={event => {
             setQuery(event.target.value);
             if (!event.target.value.trim()) setSearch('');
           }} />
@@ -241,7 +241,9 @@ export default function App() {
       <button className={`mobile-dock-toggle${docked ? ' near-bottom' : ''}`} type="button" aria-controls="main-dock" aria-expanded={menuOpen} aria-label={menuOpen ? 'Close navigation' : 'Open navigation'} onClick={() => setMenuOpen(open => !open)} onKeyDown={event => {
         if (event.key === 'Escape') setMenuOpen(false);
       }}>
-        {menuOpen ? <X aria-hidden="true" /> : <span aria-hidden="true" />}
+        {docked ? (menuOpen ? <X aria-hidden="true" /> : <span className="dock-trigger-dot" aria-hidden="true" />) : <>
+          {menuOpen ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}{menuOpen ? 'Close' : 'Menu'}
+        </>}
       </button>
       <nav id="main-dock" className={`cinema-nav${!token ? ' public-dock' : ''}${docked ? ' is-docked' : ''}${menuOpen ? ' is-open' : ''}`} aria-label="Main navigation" onClick={event => {
         if (event.target.closest('a, button')) setMenuOpen(false);

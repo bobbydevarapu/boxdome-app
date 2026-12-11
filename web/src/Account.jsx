@@ -73,12 +73,14 @@ export function Profile({ token, user, onProfile }) {
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   const [passwordVersion, setPasswordVersion] = useState(0);
+  const [failedAvatar, setFailedAvatar] = useState('');
   async function update(path, body) {
     setBusy(true);
     setMessage('');
     try {
       const data = await api(path, { token, method: 'POST', body });
-      if (path !== 'change-password') onProfile(await api('user', { token }));
+      if (path === 'update-profile-pic') onProfile({ ...user, profilePic: data.profilePic });
+      else if (path !== 'change-password') onProfile(await api('user', { token }));
       setMessage(data.message || 'Saved.');
       return true;
     } catch (error) { setMessage(error.message); return false; }
@@ -94,14 +96,16 @@ export function Profile({ token, user, onProfile }) {
   return <div className="profile-layout">
     <form className="stack panel" onSubmit={event => submit(event, 'update-profile')}>
       <h2>Profile</h2>
-      {user.profilePic && <img className="profile-avatar" src={user.profilePic} alt="Your profile" />}
-      <label>Profile picture<input type="file" accept="image/*" disabled={busy} onChange={event => {
+      {user.profilePic && user.profilePic !== failedAvatar && <img className="profile-avatar" src={user.profilePic} alt="Your profile" onError={() => setFailedAvatar(user.profilePic)} />}
+      <label>Profile picture<input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={event => {
         const file = event.target.files?.[0];
         if (!file) return;
+        event.target.value = '';
+        if (file.size > 1024 * 1024) { setMessage('Choose an image no larger than 1 MB.'); return; }
         const body = new FormData();
         body.set('profilePic', file);
         update('update-profile-pic', body);
-      }} /></label>
+      }} /><small>JPEG, PNG, or WebP up to 1 MB.</small></label>
       <label>Username<input name="username" autoComplete="username" defaultValue={user.username} required /></label>
       <label>Email<input type="email" name="email" autoComplete="email" defaultValue={user.email} required /></label>
       <button className="button primary" disabled={busy}>Save changes</button>

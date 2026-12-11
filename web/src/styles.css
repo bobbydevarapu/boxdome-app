@@ -715,3 +715,51 @@ footer { background: #130f0f; }
   .mobile-dock-toggle, .cinema-nav, .cinema-nav.is-docked:not(.is-open) { transition: none; }
   .mobile-dock-toggle span { animation: none; }
 }
+
+@media (max-width: 740px) {
+  .mobile-dock-toggle:not(.near-bottom) {
+    width: auto; height: 2.75rem; min-width: 4.8rem; padding-inline: .65rem; display: flex;
+    align-items: center; justify-content: center; gap: .35rem; border-radius: .55rem;
+    font-size: .82rem; line-height: 1; top: max(.74rem, env(safe-area-inset-top));
+  }
+  .mobile-dock-toggle:not(.near-bottom) svg { width: 1rem; height: 1rem; }
+  .mobile-dock-toggle.near-bottom { width: 2.75rem; height: 2.75rem; top: calc(100dvh - 3.5rem - env(safe-area-inset-bottom)); }
+  .mobile-dock-toggle .dock-trigger-dot { animation: none; }
+  .cinema-nav:not(.is-docked) {
+    left: auto; right: .75rem; width: min(15rem, calc(100vw - 1.5rem)); height: auto; padding: .4rem;
+    display: grid; border-radius: .85rem; transform: translateY(-.4rem) scale(.98); background: #181619f5;
+  }
+  .cinema-nav:not(.is-docked).is-open { transform: none; }
+  .cinema-nav:not(.is-docked) .cinema-nav-item {
+    position: static; transform: none; flex-direction: row; justify-content: flex-start;
+    width: 100%; height: 2.65rem; padding: .45rem .7rem; gap: .55rem; font-size: .86rem;
+  }
+  .cinema-nav:not(.is-docked) .cinema-nav-item[aria-current] { background: #fff1e9; color: #201417; }
+  .cinema-nav:not(.is-docked) .cinema-nav-item[aria-current] svg { padding: 0; background: transparent; }
+  .cinema-nav.is-docked { --step: min(4.8rem, 17.2vw); height: 4.05rem; top: auto; bottom: calc(3.85rem + env(safe-area-inset-bottom)); }
+  .cinema-nav.is-docked:not(.is-open) { top: auto; bottom: calc(3.85rem + env(safe-area-inset-bottom)); }
+  .cinema-nav.is-docked .cinema-nav-item { width: var(--step); min-height: 3.35rem; font-size: .68rem; line-height: 1.1; white-space: nowrap; }
+  .cinema-nav.is-docked .cinema-nav-item[aria-current] svg { padding: .23rem; }
+  footer .footer-inner { padding-bottom: calc(8.25rem + env(safe-area-inset-bottom)); }
+
+  .scene-inner { grid-template-columns: 1fr; gap: .65rem; padding-top: 1rem; }
+  .scene-inner .projection { display: none; }
+  .scene-inner .scene-content { padding-block: clamp(2.5rem, 13vw, 5.8rem) 1rem; }
+  .scene h1 { font-size: clamp(2.25rem, 9vw, 3.9rem); max-width: 17ch; }
+  .scene .scene-summary { -webkit-line-clamp: 2; font-size: .91rem; margin-block: .6rem .85rem; }
+  .scene .actions { gap: .4rem; }
+  .scene .actions .button { font-size: .79rem; padding-inline: .55rem; }
+  .scene-controls { justify-content: flex-start; margin-inline: auto; }
+  .screen-opening { min-height: min(40rem, calc(100svh - 4.25rem)); padding: 2rem 0 6rem; }
+  .screen-opening h1 { font-size: clamp(2.7rem, 10vw, 4.5rem); }
+  .screen-opening-content p { margin-block: .7rem 1rem; font-size: .88rem; }
+  .screen-opening .actions .button { font-size: .78rem; padding-inline: .55rem; }
+  .discover-title { margin-block: 0 .65rem; }
+  .discover-title h2 { font-size: clamp(2rem, 8vw, 2.9rem); }
+  .discover-bar { grid-template-columns: 1fr; gap: .6rem; }
+  .discover-bar .search { gap: .25rem; padding: .25rem; }
+  .discover-bar .search input { flex: 1; width: 0; padding-inline: .45rem; font-size: 1rem; }
+  .discover-bar .search .button { padding-inline: .5rem; font-size: .82rem; }
+  .discover-bar .categories { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-inline: contain; padding-bottom: .35rem; }
+  .discover-bar .categories a { flex: none; white-space: nowrap; font-size: .8rem; padding-inline: .55rem; }
+}

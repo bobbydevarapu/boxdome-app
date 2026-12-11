@@ -70,29 +70,26 @@ app.use(express.static(frontendDir));
 // Serve uploads directory
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
-// File upload configuration with multer
-const storage = multer.diskStorage({
-  destination: './uploads/',
-  filename: (req, file, cb) => {
-    cb(null, `${Date.now()}-${file.originalname}`);
-  }
-});
-const upload = multer({ storage });
+const uploadProfilePicture = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 1024 * 1024, files: 1, fields: 0 },
+}).single('profilePic');
 
-// Ensure uploads directory exists with error handling
-const fs = require('fs');
-const ensureUploadsDir = (req, res, next) => {
-  try {
-    if (!fs.existsSync('./uploads')) {
-      fs.mkdirSync('./uploads', { recursive: true });
-      logger.info('Created uploads directory');
-    }
-    next();
-  } catch (err) {
-    logger.error('Failed to create uploads directory:', { message: err.message, stack: err.stack });
-    return res.status(500).json({ message: 'Server error creating uploads directory', error: err.message });
-  }
-};
+function receiveProfilePicture(req, res, next) {
+  uploadProfilePicture(req, res, error => {
+    if (!error) return next();
+    if (error.code === 'LIMIT_FILE_SIZE') return res.status(413).json({ message: 'Choose an image no larger than 1 MB.' });
+    return res.status(400).json({ message: 'Choose one JPEG, PNG, or WebP image.' });
+  });
+}
+
+function profilePictureType(bytes) {
+  if (bytes.length < 12) return '';
+  if (bytes.subarray(0, 3).equals(Buffer.from([0xff, 0xd8, 0xff]))) return 'image/jpeg';
+  if (bytes.subarray(0, 8).equals(Buffer.from('89504e470d0a1a0a', 'hex'))) return 'image/png';
+  if (bytes.toString('ascii', 0, 4) === 'RIFF' && bytes.toString('ascii', 8, 12) === 'WEBP') return 'image/webp';
+  return '';
+}
 
 // The driver handles reconnects after its first successful connection.
 const mongoUri = (process.env.MONGODB_URI || process.env.MONGO_URI || process.env.MONGODB_URL)?.trim();
@@ -263,19 +260,21 @@ app.get('/api/user', authenticateToken, checkMongoConnection, async (req, res) =
   }
 });
 
-app.post('/api/update-profile-pic', authenticateToken, ensureUploadsDir, upload.single('profilePic'), checkMongoConnection, async (req, res) => {
-  const profilePic = req.file ? `${req.protocol}://${req.get('host')}/uploads/${req.file.filename}` : req.body.profilePic;
-  if (!profilePic) return res.status(400).json({ message: 'Profile picture required' });
+app.post('/api/update-profile-pic', authenticateToken, checkMongoConnection, receiveProfilePicture, async (req, res) => {
+  if (!req.file) return res.status(400).json({ message: 'Profile picture required.' });
+  const type = profilePictureType(req.file.buffer);
+  if (!type) return res.status(415).json({ message: 'Choose a JPEG, PNG, or WebP image.' });
+
+  const profilePic = `data:${type};base64,${req.file.buffer.toString('base64')}`;
   try {
     const user = await User.findById(req.userId);
     if (!user) return res.status(404).json({ message: 'User not found' });
     user.profilePic = profilePic;
     await user.save();
-    logger.info('Updated profilePic:', { profilePic });
-    res.json({ message: 'Profile picture updated', profilePic });
+    res.json({ message: 'Profile picture saved.', profilePic });
   } catch (err) {
-    logger.error('Update profile picture error:', err);
-    res.status(500).json({ message: 'Server error', error: err.message });
+    logger.error('Profile picture update failed', { type: err.name, code: err.code });
+    res.status(500).json({ message: 'Unable to save the profile picture right now.' });
   }
 });
 
